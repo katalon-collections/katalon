@@ -197,7 +197,7 @@ topics:
     parents: [celery]
   - slug: importer
     title: Importer
-    description: CSV, Excel, XML, dry-run, transform, and reconciliation workflows.
+    description: CSV, Excel, XML, MARC, PICA, allegro, dry-run, transform, and reconciliation workflows.
     parents: [metadata]
   - slug: xml
     title: XML

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Karl Krägelin
 
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { loginAsAdmin } from './helpers'
+import { authHeaders, loginAsAdmin } from './helpers'
 
 async function expectTouchTarget(locator: Locator) {
   const box = await locator.boundingBox()
@@ -12,7 +12,7 @@ async function expectTouchTarget(locator: Locator) {
 }
 
 async function setRelationType(scope: Page | Locator, value: string) {
-  const control = scope.getByLabel('Relationstyp')
+  const control = scope.getByLabel('Relationstyp', { exact: true })
   if (await control.evaluate(element => element.tagName === 'SELECT')) {
     const option = await control.locator('option:not([value=""])').first().getAttribute('value')
     expect(option, 'relation type vocabulary needs at least one term').toBeTruthy()
@@ -24,8 +24,7 @@ async function setRelationType(scope: Page | Locator, value: string) {
 }
 
 async function createRelationType(page: Page, term = `e2e-related-${Date.now()}`): Promise<string> {
-  const token = await page.evaluate(() => localStorage.getItem('katalon_token'))
-  const headers = { Authorization: `Bearer ${token}` }
+  const headers = authHeaders(page)
   const vocabularies = await page.request.get('/v1/vocabularies', { headers })
   expect(vocabularies.ok()).toBeTruthy()
   const vocabulary = (await vocabularies.json()).find((item: { name: string }) => item.name === 'relation_types')
@@ -45,8 +44,7 @@ async function createRelationType(page: Page, term = `e2e-related-${Date.now()}`
 type E2ERelationField = { id: string; name: string }
 
 async function createRelationFields(page: Page, relationType: string, relationTypeVocab: string): Promise<Record<string, E2ERelationField>> {
-  const token = await page.evaluate(() => localStorage.getItem('katalon_token'))
-  const headers = { Authorization: `Bearer ${token}` }
+  const headers = authHeaders(page)
   const entries = await Promise.all(['object', 'entity', 'place', 'occurrence', 'procedure'].map(async targetType => {
     const name = `e2e_inline_${targetType}_${Date.now()}`
     const response = await page.request.post('/v1/schema', {
@@ -67,8 +65,7 @@ async function createRelationFields(page: Page, relationType: string, relationTy
 }
 
 async function deleteRelationFields(page: Page, fields: Record<string, E2ERelationField>) {
-  const token = await page.evaluate(() => localStorage.getItem('katalon_token'))
-  const headers = { Authorization: `Bearer ${token}` }
+  const headers = authHeaders(page)
   await Promise.all(Object.values(fields).map(async field => {
     const response = await page.request.delete(`/v1/schema/${field.id}`, { headers })
     expect(response.status()).toBe(204)
@@ -108,6 +105,8 @@ test('generic relations picker quick-creates and links an object draft accessibl
     'Ort',
     'Occurrence',
     'Vorgang',
+    'Sammlung',
+    'Lagerort',
   ])
   await targetType.selectOption('object')
   const relationType = await setRelationType(picker, `e2e-related-${Date.now()}`)
@@ -192,6 +191,8 @@ test('quick-create relation fields offer every primary type', async ({ page }) =
       await expect(page.getByRole('button', { name: `${label} „${fieldQuery}“ anlegen` })).toBeVisible()
     }
 
+    // Suggestions close when focus moves on, so return to the entity field.
+    await outerDialog.locator(`#field-${fields.entity.name}`).getByPlaceholder(targetPlaceholders.entity).click()
     await page.getByRole('button', { name: `Neue Entität „${query}-entity“ anlegen` }).click()
     await expect(page.getByRole('dialog', { name: 'Neue Entität anlegen' })).toBeVisible()
   } finally {

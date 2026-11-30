@@ -32,8 +32,9 @@ from katalon.core.schemas import (
 )
 from katalon.services import importer_service
 from katalon.services.import_resolution import resolve_relations, resolve_vocab_terms
-from katalon.services.importer import parse_file
-from katalon.services.importer.formats.csv_format import ENCODINGS, CsvFormat, detect_encoding
+from katalon.services.importer import FieldFormat, FieldFormatError, parse_file
+from katalon.services.importer.formats.csv_format import CsvFormat
+from katalon.services.importer.formats.encoding import ENCODINGS, detect_encoding
 from katalon.services.importer.formats.xml_format import XmlFormat
 from katalon.services.place_path_import import place_path_separator, split_path
 from katalon.services.schema_service import validate_metadata
@@ -131,6 +132,17 @@ def _get_redis() -> Any:
 
     from katalon.config import settings
     return redis_lib.from_url(settings.redis_url, decode_responses=False)  # type: ignore[no-untyped-call]  # redis stubs untyped
+
+
+def _first_values(headers: list[str], rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """First filled value per column: field-based formats are too sparse for a row preview."""
+    samples: dict[str, Any] = {}
+    for row in rows:
+        for key, value in row.items():
+            samples.setdefault(key, value)
+        if len(samples) == len(headers):
+            break
+    return samples
 
 
 def _store_rows(r: Any, rows: list[dict[str, Any]]) -> str:
@@ -245,9 +257,10 @@ async def _resolve_mapping(
 
 @router.post(
     "/upload",
-    summary="Upload one or more files for import (CSV, TSV, Excel, or XML)",
+    summary="Upload one or more files for import (CSV, Excel, XML, MARC, PICA, allegro)",
     description=(
-        "Upload tabular files (CSV, TSV, Excel) or XML files to temporary staging for "
+        "Upload tabular files (CSV, TSV, Excel), XML files or field-based files "
+        "(MARC 21 ISO 2709 / MARCMaker, PICA+, allegro-C) to temporary staging for "
         "importing 'object', 'entity', 'place', or 'occurrence' records."
     ),
     responses={
@@ -260,7 +273,10 @@ async def upload_file(
     files: list[UploadFile] = File(alias="file"),
     encoding: str | None = Form(
         default=None,
-        description="CSV/TSV only: force 'utf-8', 'windows-1252' or 'iso-8859-1' instead of detecting it.",
+        description=(
+            "CSV/TSV, PICA and allegro only: force one of 'utf-8', 'windows-1252', "
+            "'iso-8859-1', 'cp437' or 'cp850' instead of detecting it."
+        ),
     ),
     current_user: User = require_feature("import"),
 ) -> dict[str, Any]:
@@ -326,23 +342,33 @@ async def upload_file(
 
     try:
         headers, rows, fmt = parse_file(filename, content, encoding)
+    except FieldFormatError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except (ValueError, NotImplementedError):
-        raise HTTPException(status_code=422, detail="Nur CSV, TSV, Excel (.xlsx) und XML werden unterstützt")
+        raise HTTPException(
+            status_code=422,
+            detail="Unterstützt werden CSV, TSV, Excel (.xlsx), XML, MARC 21, PICA+ und allegro",
+        )
 
     r = _get_redis()
     upload_id = _store_rows(r, rows)
     suggestions = importer_service.suggest_field_types(headers, rows)
-    source_type = "excel" if filename.lower().endswith((".xlsx", ".xls")) else "csv"
-    detected = detect_encoding(content) if isinstance(fmt, CsvFormat) else None
+    if isinstance(fmt, FieldFormat):
+        source_type = fmt.source_type
+        detected = fmt.detect_encoding(content)
+    else:
+        source_type = "excel" if filename.lower().endswith((".xlsx", ".xls")) else "csv"
+        detected = detect_encoding(content) if isinstance(fmt, CsvFormat) else None
     return {
         "source_type": source_type,
-        # CSV/TSV only: the encoding in effect and the one detected (they differ after an override)
+        # Text formats only: the encoding in effect and the one detected (they differ after an override)
         "encoding": (encoding or detected) if detected else None,
         "encoding_detected": detected,
         "upload_id": upload_id,
         "headers": headers,
         "row_count": len(rows),
         "preview": rows[:5],
+        "samples": _first_values(headers, rows) if isinstance(fmt, FieldFormat) else None,
         "suggestions": suggestions,
     }
 

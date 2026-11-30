@@ -58,7 +58,7 @@ export interface ImporterState {
   uploadErr: string | null
   uploaded: UploadResult | null
   // XML-specific upload state (step 0.5 between Upload and Mapping)
-  sourceType: 'csv' | 'excel' | 'xml' | null
+  sourceType: 'csv' | 'excel' | 'xml' | 'marc' | 'pica' | 'allegro' | null
   xmlUploadId: string | null
   xmlElementLevels: XmlElementLevel[] | null
   xmlSelectorsLoading: boolean

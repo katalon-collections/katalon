@@ -264,7 +264,17 @@ def apply_mapping(
             container_target = container_targets.get(field_name)
             if container_target:
                 group_name, child_name = container_target
-                container_parts = [part for raw in raws for part in (apply_transforms(raw, transforms) if transforms else [raw])]
+                # Empty slots stay in place so the children of one group instance stay
+                # paired (field-based formats pad repeated fields).
+                slots = raws if combine else _aligned_row_values(row, selector)
+                container_parts: list[str] = []
+                for raw in slots:
+                    if not raw:
+                        container_parts.append("")
+                    elif transforms:
+                        container_parts.extend(apply_transforms(raw, transforms))
+                    else:
+                        container_parts.append(raw)
                 if (group_name, child_name) in url_children:
                     labels = _aligned_row_values(row, label_selector) if label_selector else []
                     container_items: list[Any] = [
@@ -341,7 +351,8 @@ def apply_mapping(
                             instance[child_name] = {"value": part, "label": ""}
                         continue
                     instance[child_name] = part
-                instances.append(instance)
+                if any(instance.values()):
+                    instances.append(instance)
             record[group_name] = instances
         result.append(record)
         idnos.append(row_idno)

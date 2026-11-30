@@ -2,7 +2,7 @@
   "reuploadNotice": "Die hochgeladene Datei hat sich geändert. Bitte erneut hochladen.",
   "loading": "Wird hochgeladen…",
   "dropOrClick": "Datei hier ablegen oder auswählen",
-  "fileTypeHint": "Unterstützt CSV, TSV, XLSX und XML (LIDO, EAD, METS, DC, IIIF)",
+  "fileTypeHint": "Unterstützt CSV, TSV, XLSX, XML (LIDO, EAD, METS, DC, IIIF), MARC 21 (ISO 2709, MRK), PICA+ und allegro",
   "folderDropNotSupported": "Ordner können nicht per Drag & Drop abgelegt werden. Bitte über den Dateidialog auswählen.",
   "loadProfileButton": "Mapping-Profil laden (Datei)",
   "loadTemplateButton": "Vorlage aus Datenbank laden",

@@ -18,6 +18,8 @@ const portalConfig = {
   color_tokens: {},
   supported_languages: ['de', 'en'],
   detail_sidebar_position: 'right',
+  homepage_blocks: [],
+  terminology: {},
 }
 
 test.beforeEach(async ({ page }) => {

@@ -30,10 +30,6 @@ function previewValues(value: unknown): string[] {
   return values.map(item => String(item ?? ''))
 }
 
-function previewText(value: unknown): string {
-  return previewValues(value).join(', ')
-}
-
 function applyTransformsLocal(value: unknown, transforms: TransformConfig[], row: Record<string, unknown> = {}): string[] {
   let values = previewValues(value)
   for (const t of transforms) {
@@ -371,7 +367,7 @@ export function TransformModal({ csvColumn, sourceColumns, sampleValues, sampleR
             <tbody>
               {effectiveRows.map((row, i) => (
                 <tr key={i} style={{ borderTop: i > 0 ? '1px solid var(--border-soft)' : undefined }}>
-                  <td style={{ padding: '3px 8px 3px 0', color: 'var(--fg-2)', fontFamily: 'monospace' }}>&quot;{previewText(row[csvColumn])}&quot;</td>
+                  <td style={{ padding: '3px 8px 3px 0', color: 'var(--fg-2)', fontFamily: 'monospace' }}>{previewValues(row[csvColumn] ?? '').map(p => `"${p}"`).join(', ')}</td>
                   <td style={{ padding: '3px 0', color: '#166534', fontFamily: 'monospace' }}>
                     {previews[i].length === 0 ? '(leer)' : previews[i].map(p => `"${p}"`).join(', ')}
                   </td>

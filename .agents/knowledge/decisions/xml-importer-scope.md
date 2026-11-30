@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: XML-Importer — generisches Parsing statt formatspezifischer Locks
-description: MODS/EAD/Dublin Core werden identisch geparst, Record-Granularität ist UI-gesteuert wählbar, Upload-Limit 100 MB.
+description: MODS/EAD/Dublin Core werden identisch geparst, Record-Granularität ist UI-gesteuert wählbar, Upload-Limit konfigurierbar.
 tags: [importer, xml, scope]
 timestamp: 2026-05-22T00:00:00Z
 ---
@@ -21,7 +21,7 @@ Raum, die Scope und Implementierungsaufwand direkt beeinflussten.
 2. **Record-Granularität ist nutzer-wählbar**: über die
    `StepXmlRecordSelector`-UI-Komponente, statt anzunehmen, welches
    XML-Element ein Record ist.
-3. **Wirksames Upload-Limit 100 MB** durch `MAX_SIZE` im Backend. Die
+3. **Wirksames Upload-Limit** `importer_max_upload_size_mb` (Standard 500 MB) im Backend. Die
    nginx-Grenzen liegen höher; Streaming-Uploads für größere Dateien sind
    auf Issue #204 verschoben.
 

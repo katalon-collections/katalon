@@ -42,4 +42,4 @@ The scope limit is format interpretation. The XML parser does not know that a MO
 
 The generic design keeps XML import useful across many institutional exports without adding one parser per metadata standard. It also means mapping quality depends on the user choosing the right record element and selectors, so XML has one extra workflow step compared with flat files [@importer-api].
 
-The current importer API enforces a 100 MB `MAX_SIZE`. Raising this limit requires checking backend upload handling, Redis storage, and nginx configuration together [@importer-api].
+The importer API enforces `importer_max_upload_size_mb` (default 500 MB). Raising this limit requires checking backend upload handling, Redis storage, and nginx configuration together [@importer-api].

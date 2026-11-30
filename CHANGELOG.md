@@ -5,6 +5,16 @@ Katalon Collections, Version für Version. Interne Refactorings, CI-/Test-Infras
 reine Dokumentationsänderungen sind bewusst nicht enthalten, um die Historie lesbar zu halten.
 Frühere Versionen listen nur neue Funktionen.
 
+## [1.53.0]
+
+### Neu
+
+- **Bibliotheks- und Archivformate importieren:** Der Importer liest MARC 21, PICA+ und
+  allegro-C. Zuordnung, Probelauf und Import funktionieren wie bei CSV.
+- **MARC-Felder verständlich:** Beim Zuordnen steht bei gängigen Feldern ihre Bedeutung, etwa
+  „Titel: Haupttitel“.
+- **DOS-Zeichensätze:** Ältere Dateien in CP437 oder CP850 lassen sich passend einlesen.
+
 ## [1.52.0]
 
 ### Neu

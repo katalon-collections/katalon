@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import type { ImportMapping, UploadResult } from '../../../api/client'
 import { Upload } from '../../ui/Icons'
 import { LoadMappingModal } from '../../importer/LoadMappingModal'
-import { headerLabel } from './headerLabel'
+import { cellText, headerLabel } from './headerLabel'
 import { readProfileFile } from './profileUtils'
 import type { ImportProfile } from './types'
 
@@ -90,7 +90,7 @@ export function StepUpload({ uploaded, uploading, uploadErr, needsReupload, onFi
         <input
           ref={fileRef}
           type="file"
-          accept=".csv,.tsv,.xlsx,.xml"
+          accept=".csv,.tsv,.xlsx,.xml,.mrc,.marc,.mrk,.pp,.pica,.plain,.norm,.alg,.adt,.cdt,.dat,.txt"
           multiple
           style={{ display: 'none' }}
           onChange={e => { const fs = Array.from(e.target.files ?? []); if (fs.length === 1) onFile(fs[0]); else if (fs.length > 1) onFile(fs); e.target.value = '' }}
@@ -158,7 +158,7 @@ export function StepUpload({ uploaded, uploading, uploadErr, needsReupload, onFi
                   <tr key={i}>
                     {uploaded.headers.map(h => (
                       <td key={h} style={{ minWidth: 160, maxWidth: 280, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {row[h] ?? '–'}
+                        {cellText(row[h])}
                       </td>
                     ))}
                   </tr>

@@ -10,6 +10,8 @@ import { TransformModal } from '../../importer/TransformModal'
 import { SaveMappingModal } from '../../importer/SaveMappingModal'
 import { LoadMappingModal } from '../../importer/LoadMappingModal'
 import { readProfileFile } from './profileUtils'
+import { cellText } from './headerLabel'
+import { marcLabel } from './marcLabels'
 import { FIELD_TYPE_OPTIONS, RECORD_TYPES, type ImportProfile, type PendingField, type ProfileApplyResult, type RelationOption, DEFAULT_RELATION_OPTION, type VocabMode } from './types'
 
 interface Props {
@@ -60,7 +62,7 @@ export function StepMapping({
   missingRequired, idnoMissing, mappedCount, ignoredCount,
   dryRunning, onDryRun, onBack, onProfileExport, onProfileLoaded, profileWarnings, xmlSelectors,
 }: Props) {
-  const { t } = useTranslation('screenImporter')
+  const { t, i18n } = useTranslation('screenImporter')
   const formId = useId()
   const [transformModalCol, setTransformModalCol] = useState<string | null>(null)
   const [showSaveModal, setShowSaveModal] = useState(false)
@@ -316,6 +318,8 @@ export function StepMapping({
             <option value="utf-8">UTF-8</option>
             <option value="windows-1252">Windows-1252</option>
             <option value="iso-8859-1">ISO-8859-1</option>
+            <option value="cp437">DOS (CP437)</option>
+            <option value="cp850">DOS (CP850)</option>
           </select>
           <span style={{ fontSize: 12, color: 'var(--fg-3)' }}>
             {uploaded.encoding === uploaded.encoding_detected ? t('encoding.detected') : t('encoding.changed', { detected: uploaded.encoding_detected })}
@@ -406,9 +410,12 @@ export function StepMapping({
                 <tr key={col}>
                   <td className="mono" style={{ maxWidth: 200 }} title={xmlLabelMap ? fullLabel : undefined}>
                     {displayLabel}
+                    {uploaded.source_type === 'marc' && (
+                      <div style={{ color: 'var(--fg-3)', fontFamily: 'var(--font-sans)', fontSize: 11 }}>{marcLabel(col, i18n.language)}</div>
+                    )}
                   </td>
                   <td style={{ color: 'var(--fg-3)', maxWidth: 220, fontSize: 12 }}>
-                    {uploaded.preview[0]?.[col] ?? '–'}
+                    {cellText(uploaded.samples?.[col] ?? uploaded.preview[0]?.[col])}
                   </td>
                   <td>
                     <select

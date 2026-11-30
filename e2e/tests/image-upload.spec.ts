@@ -2,15 +2,15 @@
 // Copyright (c) 2026 Karl Krägelin
 
 import { expect, test } from '@playwright/test'
-import { loginAsAdmin } from './helpers'
+import { authHeaders, ensureObjectSubtype, loginAsAdmin } from './helpers'
 
 test('admin can upload an image to an object', async ({ page }) => {
   const idno = `E2E-UP-${Date.now()}`
 
   await loginAsAdmin(page)
-  const token = await page.evaluate(() => localStorage.getItem('katalon_token'))
+  await ensureObjectSubtype(page)
   const response = await page.request.post('/v1/objects', {
-    headers: { Authorization: `Bearer ${token}` },
+    headers: authHeaders(page),
     data: { idno, status: 'draft', object_type: 'objekt', metadata_: {} },
   })
   expect(response.status()).toBe(201)

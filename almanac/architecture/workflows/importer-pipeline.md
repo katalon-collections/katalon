@@ -1,6 +1,6 @@
 ---
 title: "Importer Pipeline"
-summary: "Katalon's importer pipeline moves CSV, Excel, and XML files through upload, mapping, dry-run validation, optional media-reference capture, vocabulary reconciliation, and Celery-backed record creation."
+summary: "Katalon's importer pipeline moves CSV, Excel, XML, MARC, PICA+, and allegro files through upload, mapping, dry-run validation, optional media-reference capture, vocabulary reconciliation, and Celery-backed record creation."
 topics: [architecture, workflows, importer, celery, metadata, media, vocabularies]
 sources:
   - id: importer-api
@@ -30,6 +30,18 @@ sources:
   - id: xml-format
     type: file
     path: backend/src/katalon/services/importer/formats/xml_format.py
+  - id: field-format
+    type: file
+    path: backend/src/katalon/services/importer/formats/field_format.py
+  - id: marc-format
+    type: file
+    path: backend/src/katalon/services/importer/formats/marc_format.py
+  - id: pica-format
+    type: file
+    path: backend/src/katalon/services/importer/formats/pica_format.py
+  - id: allegro-format
+    type: file
+    path: backend/src/katalon/services/importer/formats/allegro_format.py
   - id: importer-screen
     type: file
     path: frontend/admin/src/components/screens/ScreenImporter.tsx
@@ -83,9 +95,15 @@ This is the implemented scope of `VALID_TYPES`, not a promise of separate future
 
 ## Format Detection And Upload
 
-The backend accepts CSV, TSV, Excel `.xlsx`, and XML uploads with an aggregate limit of 100 MB per upload request, including the sum of multiple XML files [@importer-api]. Format detection goes through a registry ordered as Excel, CSV, then XML, so Excel magic bytes are checked before filename-only CSV/TSV matching [@format-registry]. CSV and TSV files are decoded with UTF-8 BOM handling and use `csv.Sniffer` to detect common delimiters [@csv-format]. Excel files are read with `openpyxl` from the active worksheet, using the first row as headers [@excel-format].
+The backend accepts CSV, TSV, Excel `.xlsx`, and XML, MARC 21, PICA+, and allegro-C uploads with an aggregate limit of `importer_max_upload_size_mb` (default 500 MB) per upload request, including the sum of multiple XML files [@importer-api]. Format detection goes through a registry ordered as Excel, MARC, PICA, allegro, CSV, then XML, so Excel magic bytes are checked first; the field-based formats detect by content and leave `.csv`, `.tsv`, `.xlsx`, and `.xml` alone [@format-registry]. CSV and TSV files are decoded with UTF-8 BOM handling and use `csv.Sniffer` to detect common delimiters [@csv-format]. Excel files are read with `openpyxl` from the active worksheet, using the first row as headers [@excel-format].
 
-XML has a separate first step because users must choose which element represents one record. The upload endpoint stores raw XML in Redis, returns element levels from `XmlFormat.list_element_levels()`, and later `/xml-selectors` converts the selected Clark-notation tag into selectors, parsed rows, preview rows, and type suggestions [@importer-api] [@xml-format]. Parsed row uploads expire after one hour because Redis keys are stored with `_UPLOAD_TTL = 3600` [@importer-api].
+XML has a separate first step because users must choose which element represents one record. The upload endpoint stores raw XML in Redis, returns element levels from `XmlFormat.list_element_levels()`, and later `/xml-selectors` converts the selected Clark-notation tag into selectors, parsed rows, preview rows, and type suggestions [@importer-api] [@xml-format]. Parsed row uploads expire after `importer_upload_ttl_seconds` (default 4 hours) [@importer-api].
+
+## Field-Based Formats
+
+MARC 21 (ISO 2709 via `pymarc`, and MARCMaker `.mrk`), PICA+ (normalized, binary, import, plain), and allegro-C (`.alg` base files, `.adt`/`.cdt` external files) subclass `FieldFormat`. Each parser lists the field occurrences of a record, and `flatten()` turns them into the same selector rows XML produces: `LDR`, `001`, `245$a`; `021A$a`, `209A/01$a`; `#20`, `#245$a`, and `1/#20` for allegro sub-records [@field-format] [@marc-format] [@pica-format] [@allegro-format]. When a field occurs several times, each of its selectors holds one slot per occurrence, empty where a subfield is missing; `apply_mapping` keeps those slots for group children and drops instances that are entirely empty [@field-format] [@importer-service]. A subfield repeated inside one occurrence shifts the slots of that selector. The mapping table shows a DE/EN meaning for common MARC 21 tags and subfields (`marcLabels.ts`). MARC indicator selectors such as `264_#1$c` exist only for tags with differing indicators in the file [@marc-format].
+
+MARC decodes MARC-8 or UTF-8 by leader position 9; non-ASCII content that is valid UTF-8 is read as UTF-8 regardless of the leader. PICA and allegro report `encoding` and `encoding_detected` and accept the same override as CSV, including `cp437` and `cp850`; allegro detection picks CP437 when DOS umlaut bytes outnumber Windows ones. An unreadable record rejects the whole upload with its record number. Upload responses for these formats add `samples`, the first filled value per selector, which the mapping table shows. They use the four-step CSV flow. The decision record is `.agents/knowledge/decisions/importer-feldbasierte-formate.md`.
 
 ## Frontend State Machine
 
@@ -95,9 +113,9 @@ XML has a separate first step because users must choose which element represents
 
 The import API records each queued task ID in Redis for 24 hours. This distinguishes a queued Celery task from Celery's otherwise ambiguous `PENDING` state for an unknown or expired task, allowing the admin shell to remove stale import-status banners [@importer-api].
 
-`CsvFormat` decodes UTF-8 (with or without BOM) first and falls back to Windows-1252, then ISO-8859-1 (`detect_encoding`), so CSV files saved by older Excel versions keep their umlauts instead of turning into replacement characters. The upload response carries `encoding` (in effect) and `encoding_detected` for CSV/TSV; the upload form accepts `encoding` (`utf-8`, `windows-1252`, `iso-8859-1`) to override, and the mapping step offers it as a select (changing it re-uploads the file and resets the mapping, since headers change; after a page reload the file is gone and the select is disabled). Cells with U+FFFD left after decoding make the dry run warn. Excel and XML are unaffected [@csv-format] [@importer-api] [@importer-state].
+`CsvFormat` decodes UTF-8 (with or without BOM) first and falls back to Windows-1252, then ISO-8859-1 (`detect_encoding` in `formats/encoding.py`), so CSV files saved by older Excel versions keep their umlauts instead of turning into replacement characters. The upload response carries `encoding` (in effect) and `encoding_detected` for CSV/TSV; the upload form accepts `encoding` (`utf-8`, `windows-1252`, `iso-8859-1`, `cp437`, `cp850`) to override, and the mapping step offers it as a select (changing it re-uploads the file and resets the mapping, since headers change; after a page reload the file is gone and the select is disabled). Cells with U+FFFD left after decoding make the dry run warn. Excel and XML are unaffected [@csv-format] [@importer-api] [@importer-state].
 
-The metadata upload surface uses one hidden `multiple` file input for CSV, TSV, Excel, and XML, and the admin API client appends each selected file as a repeated `file` part before calling `/v1/importer/upload` [@upload-step] [@admin-client]. Folder picking through `webkitdirectory` belongs to the media batch tab, not to metadata record imports, so multi-file XML imports should use the normal file chooser's multi-select path [@media-step] [@upload-step].
+The metadata upload surface uses one hidden `multiple` file input for all metadata formats, and the admin API client appends each selected file as a repeated `file` part before calling `/v1/importer/upload` [@upload-step] [@admin-client]. Folder picking through `webkitdirectory` belongs to the media batch tab, not to metadata record imports, so multi-file XML imports should use the normal file chooser's multi-select path [@media-step] [@upload-step].
 
 ## Mapping, Transforms, And Dry Run
 

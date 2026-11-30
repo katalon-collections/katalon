@@ -7,3 +7,9 @@ export function headerLabel(header: string): string {
   const steps = header.replace(/\{[^}]*\}/g, '').split('/').filter(Boolean)
   return steps.length > 2 ? `…/${steps.slice(-2).join('/')}` : steps.join('/')
 }
+
+/** Cell text of a preview value: repeated fields are lists with empty slots for missing subfields. */
+export function cellText(value: unknown): string {
+  const parts = Array.isArray(value) ? value : [value]
+  return parts.filter(v => v !== undefined && v !== null && v !== '').join(' | ') || '–'
+}

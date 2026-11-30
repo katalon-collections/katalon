@@ -11,7 +11,7 @@
       "name": "AGPL-3.0-or-later",
       "identifier": "AGPL-3.0-or-later"
     },
-    "version": "1.52.0"
+    "version": "1.53.0"
   },
   "paths": {
     "/v1/admin/config": {
@@ -15110,8 +15110,8 @@
         "tags": [
           "importer"
         ],
-        "summary": "Upload one or more files for import (CSV, TSV, Excel, or XML)",
-        "description": "Upload tabular files (CSV, TSV, Excel) or XML files to temporary staging for importing 'object', 'entity', 'place', or 'occurrence' records.",
+        "summary": "Upload one or more files for import (CSV, Excel, XML, MARC, PICA, allegro)",
+        "description": "Upload tabular files (CSV, TSV, Excel), XML files or field-based files (MARC 21 ISO 2709 / MARCMaker, PICA+, allegro-C) to temporary staging for importing 'object', 'entity', 'place', or 'occurrence' records.",
         "operationId": "importer_upload_file_post_v1_importer_upload",
         "requestBody": {
           "content": {
@@ -23193,7 +23193,7 @@
               }
             ],
             "title": "Encoding",
-            "description": "CSV/TSV only: force 'utf-8', 'windows-1252' or 'iso-8859-1' instead of detecting it."
+            "description": "CSV/TSV, PICA and allegro only: force one of 'utf-8', 'windows-1252', 'iso-8859-1', 'cp437' or 'cp850' instead of detecting it."
           }
         },
         "type": "object",

@@ -15,7 +15,7 @@ test('admin can create object from UI', async ({ page }) => {
 
   // After save the app navigates to the edit view — wait for the idno to appear
   await expect(page.getByText(idno)).toBeVisible()
-  await page.goto('/objects')
+  await page.goto('/#list')
 
   await expect(page.getByText(idno)).toBeVisible()
 })

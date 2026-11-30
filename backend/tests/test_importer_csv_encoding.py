@@ -17,7 +17,7 @@ def test_csv_utf8_with_bom_still_works() -> None:
 
 
 def test_detect_encoding_for_utf8_bom_cp1252_and_undefined_bytes() -> None:
-    from katalon.services.importer.formats.csv_format import detect_encoding
+    from katalon.services.importer.formats.encoding import detect_encoding
 
     text = "ID;Größe\n1;Café\n"
     assert detect_encoding(text.encode("utf-8")) == "utf-8"

@@ -1205,7 +1205,7 @@ wheels = [
 
 [[package]]
 name = "katalon"
-version = "1.52.0"
+version = "1.53.0"
 source = { editable = "backend" }
 dependencies = [
     { name = "aiofiles" },
@@ -1227,6 +1227,7 @@ dependencies = [
     { name = "pydantic", extra = ["email"] },
     { name = "pydantic-settings" },
     { name = "pyjwt" },
+    { name = "pymarc" },
     { name = "python-multipart" },
     { name = "pyvips" },
     { name = "pyyaml" },
@@ -1286,6 +1287,7 @@ requires-dist = [
     { name = "pydantic", extras = ["email"], specifier = ">=2.7.0" },
     { name = "pydantic-settings", specifier = ">=2.2.1" },
     { name = "pyjwt", specifier = ">=2.10.0" },
+    { name = "pymarc", specifier = ">=5.4.1" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.2.0" },
     { name = "pytest-archon", marker = "extra == 'dev'", specifier = ">=0.0.7" },
     { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.23.6" },
@@ -2046,6 +2048,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/af/c3/8a3b59c25070cc61dc517fbdfa5dc0904670c96f605cc69759dc09166b99/pyjwt-2.14.0.tar.gz", hash = "sha256:77283c83fb56ecf566a886c757a714bc83668e38156de2cce8263302f42e0b86", size = 113177, upload-time = "2026-09-11T13:11:54.638Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/9c/97/672cb32ce0dfea44b740cb7b4f97038463b9cf7c0ead1aacf595572851d6/pyjwt-2.14.0-py3-none-any.whl", hash = "sha256:ad0cef71c756a56e74863c2919cf0985f72decbcfcb550ee2f422e7c62b5eedc", size = 32896, upload-time = "2026-09-11T13:11:53.409Z" },
+]
+
+[[package]]
+name = "pymarc"
+version = "5.4.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/b5/c2/2987c000770079430c61c633dfc4534b42c212c0da7ea30f7c790cc7c9f1/pymarc-5.4.1.tar.gz", hash = "sha256:533271a4ce665fe3605d1be5625f9a349db2cfb67fb6e2db6b363677d3bc3a82", size = 76224586, upload-time = "2026-11-11T22:18:27.296Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/81/71/ff14ba5b013ecdf492daf84fb1538128f9abd676b56c7f6ce693539c247e/pymarc-5.4.1-py3-none-any.whl", hash = "sha256:f63c38cde9f52706523d000c910bd9efcfc009b01be0895fa12573c3a6f2c59a", size = 159718, upload-time = "2026-11-11T22:18:02.032Z" },
 ]
 
 [[package]]

@@ -59,7 +59,10 @@ function normalizedSimilarity(a: string, b: string): number {
 }
 
 // Spaltenköpfe, die automatisch als ID-Nummer-Spalte vorgeschlagen werden
-const IDNO_COLUMN_ALIASES = ['id', 'idno', 'id-nr', 'id-nr.', 'id_nr', 'id-nummer', 'id nummer']
+const IDNO_COLUMN_ALIASES = [
+  'id', 'idno', 'id-nr', 'id-nr.', 'id_nr', 'id-nummer', 'id nummer',
+  '001', '003@$0', '#00', // record number in MARC, PICA+ and allegro
+]
 
 function suggestTargetForColumn(col: string, fields: FieldDefinition[]): string | null {
   const lowerCol = col.trim().toLowerCase()

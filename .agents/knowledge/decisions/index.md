@@ -7,7 +7,8 @@
 * [Vokabular-Hierarchie-Browser](vocab-hierarchy-browser.md) - Tree-Ansicht im Feld-Dropdown (#342), fertiger /tree-Endpoint, kein Lazy-Loading, nur interne Vokabulare
 * [Inherited Fields (ES)](inherited-fields-es.md) - Denormalisierung nur im Suchindex, Reindex-Kaskade auf 1 Ebene begrenzt
 * [Erweiterte Relationssuche](advanced-relational-search.md) - typisierte Eigenfelder und begrenzte Inside-out-Auflösung über maximal zwei Relationsschritte
-* [XML-Importer-Scope](xml-importer-scope.md) - generisches Parsing, nutzer-wählbare Record-Granularität, 100 MB Limit
+* [XML-Importer-Scope](xml-importer-scope.md) - generisches Parsing, nutzer-wählbare Record-Granularität, konfigurierbares Upload-Limit
+* [Feldbasierte Importformate](importer-feldbasierte-formate.md) - MARC, PICA+, allegro als flache, ausgerichtete Selektoren
 * [Importer-Plugin-Architektur](importer-multi-format-architektur.md) - SourceFormat-ABC + Registry statt formatspezifischer Funktionen
 * [Docker-Customization-Strategie](docker-customization-strategy.md) - Volume Mounts + Override-Datei statt Image-Rebuilds
 * [Knowledge vs. Prozessdokumente](knowledge-vs-prozessdokumente.md) - OKF-Bundle bleibt getrennt von DEV.md/KONZEPT.md/PRODUCT.md/DESIGN.md (Roadmap jetzt in GitHub-Issues #260–#267), beide lazy-geladen

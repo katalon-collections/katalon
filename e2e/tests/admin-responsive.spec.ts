@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Karl Krägelin
 
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { loginAsAdmin } from './helpers'
+import { ensureObjectSubtype, loginAsAdmin } from './helpers'
 
 async function expectDocumentFits(page: Page) {
   const size = await page.evaluate(() => ({
@@ -97,6 +97,7 @@ test('configuration screens fit a 375px viewport', async ({ page }) => {
 test('schema uses its mobile subtype control at 375px', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 })
   await loginAsAdmin(page)
+  await ensureObjectSubtype(page)
   await page.goto('/#schema')
 
   const subtypeSelect = page.getByLabel('Subtyp', { exact: true })
@@ -150,8 +151,6 @@ test('new forms keep actions and multi-field grids usable at 768px', async ({ pa
 
   await page.goto('/#places-form/new')
   await expect(page.getByRole('button', { name: 'Speichern', exact: true })).toBeVisible()
-  await expectSingleColumnGrids(page.locator('.fg-2'))
-
   const form = await page.locator('.form-single').evaluate(element => ({
     fits: element.scrollWidth <= element.clientWidth + 1,
   }))

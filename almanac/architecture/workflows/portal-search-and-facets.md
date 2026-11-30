@@ -46,7 +46,7 @@ Portal search is the public-facing consumer of Katalon's Elasticsearch workflow.
 
 The sort dropdown offers Relevance (empty value, omitted from the request), `idno_asc`, `title_asc`, `newest`, and `oldest` [@search-page]. Relevance on a non-empty query orders by Elasticsearch `_score`; on an empty query the backend substitutes `idno_asc` for a deterministic order, since `match_all` gives every hit the same score (see [Search And Indexing](search-and-indexing)) [@search-api].
 
-Submitting the result page's refine field replaces or clears `q`, resets pagination to page one, and retains the active type, metadata, and relation filters [@search-page].
+Submitting the result page's refine field or changing any sidebar filter resets pagination to page one. The refine field replaces or clears `q` and retains the active type, metadata, and relation filters [@search-page].
 
 `/advanced-search` builds a versioned query from schema fields instead of free text. A query selects one result type, combines rule groups with all/any, and can nest conditions through at most two relation fields. Strict vocabulary fields load their terms through the field-scoped public schema route and require a selection; free vocabulary fields use the same terms as suggestions while retaining free input. The query is base64url-encoded in `aq` and sent as JSON to `POST /portal/v1/search/advanced`; the shared `/search` page then provides the same result cards, refinements, facets, pagination, and stable URL state as quick search [@advanced-page] [@search-page] [@portal-api].
 

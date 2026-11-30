@@ -442,20 +442,26 @@ export function SearchPage() {
     return () => observer.disconnect()
   }, [data, infinite])
 
+  // A changed query or filter yields a new result set, so it starts at page one.
+  function applyFilters(next: URLSearchParams) {
+    next.delete('page')
+    setParams(next)
+  }
+
   function submit(e: React.FormEvent) {
     e.preventDefault()
     const next = new URLSearchParams(params)
     const term = localQ.trim()
     if (term) next.set('q', term)
     else next.delete('q')
-    setParams(next)
+    applyFilters(next)
   }
 
   function setFilter(key: string, value: string) {
     const next = new URLSearchParams(params)
     if (value) next.set(key, value)
     else next.delete(key)
-    setParams(next)
+    applyFilters(next)
   }
 
   function toggleParam(key: string, value: string) {
@@ -464,7 +470,7 @@ export function SearchPage() {
     next.delete(key)
     selected.filter(current => current !== value).forEach(current => next.append(key, current))
     if (!selected.includes(value)) next.append(key, value)
-    setParams(next)
+    applyFilters(next)
   }
 
   function toggleMetaFilter(field: string, value: string) {
@@ -481,7 +487,7 @@ export function SearchPage() {
     const picked = pickTreeNode(next.getAll(key), id, treeParents(data?.tree_facets?.[field]))
     next.delete(key)
     picked.forEach(value => next.append(key, value))
-    setParams(next)
+    applyFilters(next)
   }
 
   function toggleTreeNode(field: string, id: string) {
@@ -505,7 +511,7 @@ export function SearchPage() {
     else next.delete(fromKey)
     if (to) next.set(toKey, to)
     else next.delete(toKey)
-    setParams(next)
+    applyFilters(next)
   }
 
   function setPage(n: number) {

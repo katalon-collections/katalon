@@ -28,7 +28,7 @@ The authoritative rationale and decision status live in the OKF record
 choice and its implementation; update the OKF record first when changing the decision.
 
 
-Katalon's importer is multi-format because CSV, Excel, and XML sources enter one shared mapping and dry-run model instead of branching into separate import subsystems. A `SourceFormat` abstraction defines detection, parsing, and selector listing; the registry chooses the first matching handler in Excel, CSV, XML order [@format-base] [@format-registry]. The mapping layer then treats CSV columns, Excel headers, and XML tag paths as selectors, so the [Importer Pipeline](../../architecture/workflows/importer-pipeline) can validate and transform rows through one backend path [@importer-api] [@importer-service].
+Katalon's importer is multi-format because CSV, Excel, and XML sources enter one shared mapping and dry-run model instead of branching into separate import subsystems. A `SourceFormat` abstraction defines detection, parsing, and selector listing; the registry chooses the first matching handler in Excel, MARC, PICA, allegro, CSV, XML order [@format-base] [@format-registry]. The mapping layer then treats CSV columns, Excel headers, and XML tag paths as selectors, so the [Importer Pipeline](../../architecture/workflows/importer-pipeline) can validate and transform rows through one backend path [@importer-api] [@importer-service].
 
 ## Context
 
@@ -36,13 +36,15 @@ The recorded decision says CSV and Excel parsing existed before XML work pushed 
 
 ## Decision
 
-Format-specific code stops at the `SourceFormat` interface. Each handler implements `sniff()`, `parse()`, and `list_selectors()`, while `Selector` gives the mapping UI a path, label, sample, and kind [@format-base]. The registry owns format detection and currently registers `ExcelFormat`, `CsvFormat`, and `XmlFormat`, with Excel first because it uses magic-byte detection and should run before simpler filename or text checks [@format-registry].
+Format-specific code stops at the `SourceFormat` interface. Each handler implements `sniff()`, `parse()`, and `list_selectors()`, while `Selector` gives the mapping UI a path, label, sample, and kind [@format-base]. The registry owns format detection and currently registers `ExcelFormat`, `MarcFormat`, `PicaFormat`, `AllegroFormat`, `CsvFormat`, and `XmlFormat`, with Excel first because it uses magic-byte detection and should run before simpler filename or text checks [@format-registry].
 
 The importer API accepts mappings as `selector -> MappingEntry`, where a selector is a CSV or Excel column header or an XML Clark-notation path [@importer-api]. `apply_mapping()` normalizes both simple mappings and transform-bearing mappings, reads values by selector from parsed rows, applies transforms, handles `__idno__`, and coerces values according to field definitions when available [@importer-service]. `dry_run()` uses the same mapping shape to compute required-field warnings, type warnings, schema validation input, vocabulary statistics, and preview rows [@importer-service].
 
 Place imports can build a hierarchy: a `MappingEntry` on the place title may carry `path_separator`, and the worker splits `Land>Region>Ort` at it, creates missing ancestor places and links the parent chain (`place_path_import`, `import_tasks`). Without a separator nothing is split; see `.agents/knowledge/decisions/orts-hierarchie.md`.
 
 This decision is paired with [XML Importer Scope](xml-importer-scope). XML adds an element-selection step before mapping, but after selectors are produced it joins the same selector-based pipeline as CSV and Excel [@importer-api].
+
+Field-based formats share the `FieldFormat` base; the reasoning is recorded in `.agents/knowledge/decisions/importer-feldbasierte-formate.md`.
 
 ## Consequences
 

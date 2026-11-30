@@ -6,9 +6,12 @@
 from .formats import Selector, SourceFormat, SourceRecord, get_format_for
 from .formats.csv_format import CsvFormat
 from .formats.excel_format import ExcelFormat
+from .formats.field_format import FieldFormat, FieldFormatError
 
 
 def _parse_with_headers(fmt: SourceFormat, content: bytes) -> tuple[list[str], list[dict[str, str]]]:
+    if isinstance(fmt, FieldFormat):
+        return fmt.read(content)
     selectors = fmt.list_selectors(content)
     rows = list(fmt.parse(content))
     headers = [s.path for s in selectors]
@@ -38,14 +41,14 @@ def parse_excel(content: bytes) -> tuple[list[str], list[dict[str, str]]]:
 def parse_file(
     filename: str, content: bytes, encoding: str | None = None
 ) -> tuple[list[str], list[dict[str, str]], SourceFormat]:
-    """Parse content using the format registry. ``encoding`` only applies to CSV/TSV.
+    """Parse content using the format registry. ``encoding`` applies to CSV/TSV, PICA and allegro.
 
     Returns:
         (headers, rows, format) tuple.
     """
     fmt = get_format_for(filename, content)
-    if encoding and isinstance(fmt, CsvFormat):
-        fmt = CsvFormat(encoding)
+    if encoding and isinstance(fmt, (CsvFormat, FieldFormat)):
+        fmt = type(fmt)(encoding)
     headers, rows = _parse_with_headers(fmt, content)
     return headers, rows, fmt
 
@@ -53,6 +56,8 @@ def parse_file(
 __all__ = [
     "parse_csv",
     "parse_excel",
+    "FieldFormat",
+    "FieldFormatError",
     "parse_file",
     "get_format_for",
     "SourceFormat",

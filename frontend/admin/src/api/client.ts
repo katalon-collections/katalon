@@ -1125,15 +1125,20 @@ export const staticPages = {
 }
 
 // Importer
+export type FileEncoding = 'utf-8' | 'windows-1252' | 'iso-8859-1' | 'cp437' | 'cp850'
+
 export interface UploadResult {
-  source_type?: 'csv' | 'excel' | 'xml'
+  source_type?: 'csv' | 'excel' | 'xml' | 'marc' | 'pica' | 'allegro'
   upload_id: string
-  /** CSV/TSV only: encoding in effect and the one detected (differ after a manual override) */
-  encoding?: 'utf-8' | 'windows-1252' | 'iso-8859-1' | null
-  encoding_detected?: 'utf-8' | 'windows-1252' | 'iso-8859-1' | null
+  /** CSV/TSV, PICA, allegro: encoding in effect and the one detected (differ after a manual override) */
+  encoding?: FileEncoding | null
+  encoding_detected?: FileEncoding | null
   headers: string[]
   row_count: number
+  /** Repeated fields (XML, MARC, PICA, allegro) arrive as lists */
   preview: Record<string, string>[]
+  /** MARC, PICA, allegro: first filled value per column, since fields are often sparse */
+  samples?: Record<string, string>
   suggestions: Record<string, string>
 }
 

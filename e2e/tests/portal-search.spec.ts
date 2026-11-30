@@ -17,6 +17,8 @@ const portalConfig = {
   color_tokens: {},
   supported_languages: ['de', 'en'],
   detail_sidebar_position: 'right',
+  homepage_blocks: [],
+  terminology: {},
 }
 
 test('keeps configured facets when an older search response arrives last', async ({ page }) => {
@@ -111,13 +113,13 @@ test('adds metadata facet values and uses the translated field label fallback', 
   await page.goto('http://127.0.0.1:5174/search?lang=en&type=object')
 
   await expect(page.getByRole('heading', { name: 'Datierung' })).toBeVisible()
-  await page.getByRole('button', { name: /Neolithikum/ }).click()
-  await page.getByRole('button', { name: /Paläolithikum/ }).click()
+  await page.getByRole('button', { name: /^Neolithikum/ }).click()
+  await page.getByRole('button', { name: /^Paläolithikum/ }).click()
 
   await expect.poll(() => new URL(page.url()).searchParams.getAll('meta_event_date'))
     .toEqual(['Neolithikum', 'Paläolithikum'])
-  await expect(page.getByRole('button', { name: /Neolithikum/ })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('button', { name: /Paläolithikum/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: /^Neolithikum/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: /^Paläolithikum/ })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('translates boolean facet values', async ({ page }) => {
@@ -158,7 +160,7 @@ test('filters a numeric facet through range controls', async ({ page }) => {
     },
   }))
 
-  await page.goto('http://127.0.0.1:5174/search?type=object&page=2')
+  await page.goto('http://127.0.0.1:5174/search?lang=de&type=object&page=2')
   const from = page.getByRole('spinbutton', { name: 'Jahr: Von' })
   const to = page.getByRole('spinbutton', { name: 'Jahr: Bis' })
   await expect(from).toHaveValue('1900')
@@ -168,7 +170,7 @@ test('filters a numeric facet through range controls', async ({ page }) => {
   await from.fill('1950')
 
   await expect.poll(() => new URL(page.url()).searchParams.get('range_year_from')).toBe('1950')
-  expect(new URL(page.url()).searchParams.get('page')).toBe('1')
+  expect(new URL(page.url()).searchParams.has('page')).toBe(false)
   await expect(page.getByRole('slider', { name: 'Jahr: Bis slider' })).toBeVisible()
   await page.getByRole('button', { name: 'Alle' }).click()
   await expect.poll(() => new URL(page.url()).searchParams.has('range_year_from')).toBe(false)
@@ -191,7 +193,7 @@ test('requests numeric facet results once after a slider change is committed', a
     })
   })
 
-  await page.goto('http://127.0.0.1:5174/search?type=object')
+  await page.goto('http://127.0.0.1:5174/search?lang=de&type=object')
   const slider = page.getByRole('slider', { name: 'Jahr: Von slider' })
   await expect(slider).toBeVisible()
   const initialRequests = searchRequests
@@ -219,7 +221,7 @@ test('refines within the active search filters', async ({ page }) => {
   expect(params.get('type')).toBe('object')
   expect(params.get('meta_classification')).toBe('Archaeology')
   expect(params.get('rel_place')).toBe('Berlin')
-  expect(params.get('page')).toBe('1')
+  expect(params.get('page')).toBeNull()
 })
 
 test('header search starts an unfiltered, type-independent search from a filtered page', async ({ page }) => {
@@ -231,8 +233,8 @@ test('header search starts an unfiltered, type-independent search from a filtere
   }))
 
   await page.goto('http://127.0.0.1:5174/search?q=stein&type=object&meta_classification=Archaeology&rel_place=Berlin')
-  await page.getByRole('textbox', { name: 'Search the collection' }).fill('beil')
-  await page.getByRole('textbox', { name: 'Search the collection' }).press('Enter')
+  await page.getByRole('combobox', { name: 'Search the collection' }).fill('beil')
+  await page.getByRole('combobox', { name: 'Search the collection' }).press('Enter')
 
   const params = new URL(page.url()).searchParams
   expect(params.get('q')).toBe('beil')
