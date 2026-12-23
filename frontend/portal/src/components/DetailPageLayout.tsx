@@ -9,6 +9,7 @@ import type { FieldDefinition } from '../hooks/useFieldDefinitions'
 import { useRelationTypeLabels } from '../hooks/useRelationTypeLabels'
 import { usePortalConfig } from '../hooks/usePortalConfig'
 import { externalHref, facetItems, renderFieldValue } from '../utils/renderFieldValue'
+import { fieldDatePattern } from '../utils/dateFormat'
 import { RelationFieldRow, type RelationEntry } from './RelationFieldRow'
 import { AttachmentList } from './AttachmentField'
 import { attachmentFiles } from '../utils/attachments'
@@ -236,7 +237,7 @@ function AiDisclosureNote({ model, at, locale }: { model: string; at: string; lo
 function GroupChildValue({ group, child, value, locale, recordType, vocabularyLabels }: { group: FieldDefinition; child: FieldDefinition; value: unknown; locale: string; recordType: string; vocabularyLabels: ReadonlyMap<string, string> }) {
   const facetKinds = usePortalConfig().facet_kinds
   if (child.is_facet) {
-    const items = facetItems(value, locale, child.field_type, vocabularyLabels)
+    const items = facetItems(value, locale, child.field_type, vocabularyLabels, fieldDatePattern(child, locale))
     if (items.length === 0) return null
     const facetField = { name: `${group.name}__${child.name}`, field_type: child.field_type }
     const kind = facetKinds?.[recordType]?.[facetField.name]
@@ -244,16 +245,16 @@ function GroupChildValue({ group, child, value, locale, recordType, vocabularyLa
   }
   if (child.field_type === 'richtext' && typeof value === 'string') return richText(value)
   if (child.field_type === 'file') return <AttachmentList files={attachmentFiles(value)} />
-  return linkedValues(value, locale, child.field_type, vocabularyLabels)
+  return linkedValues(value, locale, child.field_type, vocabularyLabels, fieldDatePattern(child, locale))
 }
 
 /** Value(s) of a field as text, each url/pid/authority entry linked on its own.
  *  Returns null without any value. */
-function linkedValues(value: unknown, locale: string, fieldType: string, vocabularyLabels: ReadonlyMap<string, string>): ReactNode {
+function linkedValues(value: unknown, locale: string, fieldType: string, vocabularyLabels: ReadonlyMap<string, string>, datePattern?: string): ReactNode {
   const isLinkType = fieldType === 'url' || fieldType === 'authority' || fieldType === 'pid'
   const entries = isLinkType && Array.isArray(value) ? value : [value]
   const nodes = entries.map((entry, i) => {
-    const rendered = renderFieldValue(entry, locale, fieldType, vocabularyLabels)
+    const rendered = renderFieldValue(entry, locale, fieldType, vocabularyLabels, datePattern)
     if (!rendered) return null
     const href = externalHref(entry, fieldType)
     return <Fragment key={i}>{i > 0 && ', '}{href ? <a href={href} target="_blank" rel="noreferrer">{rendered}</a> : rendered}</Fragment>
@@ -271,7 +272,7 @@ function groupEntryLines(group: FieldDefinition, children: FieldDefinition[], va
     const parts = children.flatMap(child => {
       const raw = entry[child.name]
       if (raw == null || raw === '' || (Array.isArray(raw) && raw.length === 0)) return []
-      if (child.field_type !== 'boolean' && !renderFieldValue(raw, locale, child.field_type, vocabularyLabels)) return []
+      if (child.field_type !== 'boolean' && !renderFieldValue(raw, locale, child.field_type, vocabularyLabels, fieldDatePattern(child, locale))) return []
       return [{ child, node: <GroupChildValue group={group} child={child} value={raw} locale={locale} recordType={recordType} vocabularyLabels={vocabularyLabels} /> }]
     })
     if (parts.length === 0) return []
@@ -350,7 +351,7 @@ function MainField({ field, value, locale, recordType, aiProvenance, resolveRela
     )
   }
   if (field.is_facet) {
-    const items = facetItems(value, locale, field.field_type, vocabularyLabels)
+    const items = facetItems(value, locale, field.field_type, vocabularyLabels, fieldDatePattern(field, locale))
     if (items.length === 0) return null
     const kind = facetKinds?.[recordType]?.[field.name]
     return (
@@ -365,7 +366,7 @@ function MainField({ field, value, locale, recordType, aiProvenance, resolveRela
       </div>
     )
   }
-  const rendered = renderFieldValue(value, locale, field.field_type, vocabularyLabels)
+  const rendered = renderFieldValue(value, locale, field.field_type, vocabularyLabels, fieldDatePattern(field, locale))
   if (!rendered) return null
   return (
     <div style={{ marginBottom: 20 }}>
@@ -375,7 +376,7 @@ function MainField({ field, value, locale, recordType, aiProvenance, resolveRela
       </div>
       {field.field_type === 'richtext' ? richText(rendered) : (
         <div style={{ fontSize: 14, lineHeight: 1.65, color: 'var(--fg-2)' }}>
-          {linkedValues(value, locale, field.field_type, vocabularyLabels)}
+          {linkedValues(value, locale, field.field_type, vocabularyLabels, fieldDatePattern(field, locale))}
         </div>
       )}
       {field.field_type === 'authority' && <GeoNamesMaps value={value} />}
@@ -423,11 +424,11 @@ function SidebarField({ field, value, locale, recordType, aiProvenance, resolveR
   }
   const label = <>{fieldLabel(field, locale)}{aiProvenance && <AiDisclosureNote {...aiProvenance} locale={locale} />}</>
   if (field.is_facet) {
-    const items = facetItems(value, locale, field.field_type, vocabularyLabels)
+    const items = facetItems(value, locale, field.field_type, vocabularyLabels, fieldDatePattern(field, locale))
     const kind = facetKinds?.[recordType]?.[field.name]
     return <MetaRow label={label} items={items.map(item => ({ text: item.display, href: facetHref(recordType, field, item.raw, kind, item.id) }))} />
   }
-  const content = linkedValues(value, locale, field.field_type, vocabularyLabels)
+  const content = linkedValues(value, locale, field.field_type, vocabularyLabels, fieldDatePattern(field, locale))
   return content ? <>
     <MetaRow label={label} value={content}>
       {field.field_type === 'geo' && <GeoMaps value={value} label={fieldLabel(field, locale)} />}
@@ -509,7 +510,7 @@ export function DetailPageLayout({
   const detailFields = fieldDefs.filter(f => f.show_in_detail && !f.parent_id)
   const descriptionField = detailFields.find(f => f.detail_role === 'description')
   const description = descriptionField
-    ? renderFieldValue(metadata[descriptionField.name], locale, descriptionField.field_type, vocabularyLabels)
+    ? renderFieldValue(metadata[descriptionField.name], locale, descriptionField.field_type, vocabularyLabels, fieldDatePattern(descriptionField, locale))
     : null
   const otherFields = detailFields.filter(f => f !== descriptionField)
   const mainFields = otherFields.filter(f => f.detail_slot === 'main')

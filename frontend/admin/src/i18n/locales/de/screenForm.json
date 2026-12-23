@@ -4,7 +4,8 @@
     "placeholder": "JJJJ, JJJJ-MM-TT, 43 v. Chr., ca. 1900",
     "pickerTitleEnabled": "Datumsauswahl öffnen",
     "pickerTitleDisabled": "Kein einzelner Tag – manuell bearbeiten",
-    "pickerAriaLabel": "Datum auswählen"
+    "pickerAriaLabel": "Datum auswählen",
+    "preview": "Anzeige: {{value}}"
   },
   "numberInput": {
     "placeholder": "Zahl eingeben…"

@@ -5,6 +5,28 @@ Katalon Collections, Version für Version. Interne Refactorings, CI-/Test-Infras
 reine Dokumentationsänderungen sind bewusst nicht enthalten, um die Historie lesbar zu halten.
 Frühere Versionen listen nur neue Funktionen.
 
+## [1.54.0]
+
+### Neu
+
+- **Datumsanzeige selbst bestimmen:** Für Datumsfelder lässt sich je Sprache festlegen, wie ein
+  Datum erscheint, etwa „26. Juni 1980“ oder „26.06.1980“. Das Format wird im Schema-Editor per
+  Klick zusammengestellt, eine Vorschau zeigt das Ergebnis.
+- **Datum flexibler eingeben:** Das Formular versteht weitere Schreibweisen, zum Beispiel
+  „26/11/1980“ oder „11.1980“.
+- **Schema als Datei sichern:** Die Felder eines Datensatztyps lassen sich als YAML-Datei
+  herunterladen und in einer anderen Installation wieder einlesen, einschließlich der
+  Einstellungen zur Sichtbarkeit.
+- **Ziel-Subtyp auswählen:** Bei Beziehungsfeldern wird der gewünschte Subtyp aus einer Liste
+  gewählt.
+
+### Behoben
+
+- **Getty AAT:** Die Suche liefert wieder Treffer und übernimmt den deutschen Vorzugsbegriff,
+  ersatzweise den englischen.
+- **Import-Probelauf:** Die ID-Nummer wird nicht mehr als fehlendes Pflichtfeld gemeldet.
+- **Sicherheit:** Mehrere verwendete Programmbibliotheken wurden aktualisiert.
+
 ## [1.53.0]
 
 ### Neu

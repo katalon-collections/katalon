@@ -4,6 +4,9 @@
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import { attachmentFiles } from './attachments'
+import { formatDateValue } from './dateFormat'
+
+export { formatDateValue }
 
 /** Picks one string out of a {"de": ..., "en": ...} field, falling back to whatever
  *  language is set before giving up and using `fallback`. */
@@ -81,40 +84,6 @@ function formatGeo(value: unknown): string | undefined {
   return `${lat}, ${lon}${typeof accuracy === 'number' ? ` (±${accuracy} m)` : ''}`
 }
 
-/** Converts a single EDTF-lite qualified date ("1900~", "1900?", "1900~?") to display text. */
-function formatQualifiedDate(value: string, locale?: string): string {
-  const isEn = locale === 'en'
-  const bceLabel = isEn ? 'BCE' : 'v. Chr.'
-  const uncertainLabel = isEn ? 'uncertain' : 'unsicher'
-  const formatBce = (date: string) => {
-    const negative = /^-(\d{4})(.*)$/.exec(date)
-    if (negative) return `${Number(negative[1]) + 1}${negative[2]} ${bceLabel}`
-    const yearZero = /^0000(.*)$/.exec(date)
-    if (yearZero) return `1${yearZero[1]} ${bceLabel}`
-    return date
-  }
-  for (const [suffix, wrap] of [
-    ['~?', (d: string) => `ca. ${d} (${uncertainLabel})`],
-    ['~', (d: string) => `ca. ${d}`],
-    ['?', (d: string) => `${d} (${uncertainLabel})`],
-  ] as const) {
-    if (value.endsWith(suffix)) return wrap(formatBce(value.slice(0, -suffix.length)))
-  }
-  return formatBce(value)
-}
-
-/** Converts a canonical EDTF-lite date value (single or "START/END" range) to display text. */
-export function formatDateValue(value: string, locale?: string): string {
-  const isEn = locale === 'en'
-  if (value.includes('/')) {
-    const [start, end] = value.split('/')
-    if (!start) return `${isEn ? 'before' : 'vor'} ${formatQualifiedDate(end, locale)}`
-    if (!end) return `${isEn ? 'after' : 'nach'} ${formatQualifiedDate(start, locale)}`
-    return `${formatQualifiedDate(start, locale)}–${formatQualifiedDate(end, locale)}`
-  }
-  return formatQualifiedDate(value, locale)
-}
-
 /**
  * Converts a metadata field value to a human-readable string for display.
  * Returns null if the value is empty / should be skipped.
@@ -124,6 +93,7 @@ export function renderFieldValue(
   locale?: string,
   fieldType?: string,
   vocabularyLabels?: ReadonlyMap<string, string>,
+  datePattern?: string,
 ): string | null {
   if (value == null) return null
 
@@ -134,11 +104,11 @@ export function renderFieldValue(
   }
 
   if (fieldType === 'date') {
-    if (typeof value === 'string') return value ? formatDateValue(value, locale) : null
+    if (typeof value === 'string') return value ? formatDateValue(value, locale, datePattern) : null
     if (Array.isArray(value)) {
       const parts = value
         .filter((v): v is string => typeof v === 'string' && v !== '')
-        .map(v => formatDateValue(v, locale))
+        .map(v => formatDateValue(v, locale, datePattern))
       return parts.length > 0 ? parts.join(', ') : null
     }
   }
@@ -221,13 +191,14 @@ export function facetItems(
   locale?: string,
   fieldType?: string,
   vocabularyLabels?: ReadonlyMap<string, string>,
+  datePattern?: string,
 ): { display: string; raw: string; id?: string }[] {
   const entries = Array.isArray(value) ? value : [value]
   return entries
     .map(item => {
       const raw = facetRawValue(item)
       if (raw === null) return null
-      const display = renderFieldValue(item, locale, fieldType, vocabularyLabels) ?? raw
+      const display = renderFieldValue(item, locale, fieldType, vocabularyLabels, datePattern) ?? raw
       // Vocabulary entries carry a term id: hierarchical facets filter by it.
       const id = item && typeof item === 'object' && typeof (item as Record<string, unknown>).id === 'string'
         ? (item as Record<string, string>).id

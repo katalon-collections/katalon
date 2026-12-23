@@ -11,6 +11,7 @@ export type AuthorityEntry = {
   source: string
   external_id: string
   label: string
+  lang?: string
   coordinates?: { lat: number; lng: number }
 }
 
@@ -133,7 +134,8 @@ export function AuthorityInput({ id, ariaLabelledBy, source, value, onChange, di
       && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
       ? { lat, lng }
       : undefined
-    onChange({ source: hit.source, external_id: hit.external_id, label: hit.label, coordinates })
+    const lang = typeof hit.extra.lang === 'string' ? hit.extra.lang : undefined
+    onChange({ source: hit.source, external_id: hit.external_id, label: hit.label, lang, coordinates })
     setQ(''); setResults([]); setOpen(false)
   }
 

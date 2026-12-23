@@ -15,6 +15,7 @@ import { AddToWorkingSetModal } from './AddToWorkingSetModal'
 import { ConfirmModal } from '../ui/ConfirmModal'
 import { useRecordDelete } from '../../hooks/useRecordDelete'
 import { formatDateValue } from '../../lib/dateInput'
+import { fieldDatePattern } from '../../lib/dateFormat'
 
 const PAGE_SIZE = 50
 
@@ -652,7 +653,7 @@ export function ScreenList({ recordType, onOpen, initialTab, onTabChange }: Prop
                   </td>
                   {extraFields.map(f => (
                     <td key={f.name} style={{ color: 'var(--fg-2)' }}>
-                      {f.field_type === 'date' ? formatDateValue(getFieldValue(m, f.name), i18n.language) : getFieldValue(m, f.name)}
+                      {f.field_type === 'date' ? formatDateValue(getFieldValue(m, f.name), i18n.language, fieldDatePattern(f, i18n.language)) : getFieldValue(m, f.name)}
                     </td>
                   ))}
                   <td><StatusBadge status={(rec as { status?: string }).status ?? 'draft'} /></td>

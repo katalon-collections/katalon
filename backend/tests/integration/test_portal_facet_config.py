@@ -182,6 +182,32 @@ async def test_date_granularity_validation_and_reindex(
 
 
 @pytest.mark.asyncio
+async def test_date_format_setting_validation(async_client, auth_headers) -> None:
+    async def create(field_type: str, settings: dict) -> object:
+        return await async_client.post(
+            "/v1/schema",
+            headers=auth_headers,
+            json={
+                "target_type": "object",
+                "name": f"df_{uuid.uuid4().hex[:6]}",
+                "label": {"de": "Datum"},
+                "field_type": field_type,
+                "settings": settings,
+            },
+        )
+
+    assert (await create("text", {"date_format": "d.M.yyyy"})).status_code == 422
+    assert (await create("date", {"date_format": 5})).status_code == 422
+    assert (await create("date", {"date_format": "y" * 101})).status_code == 422
+    assert (await create("date", {"date_format": {"de": "d.M.yyyy", "en": 5}})).status_code == 422
+    assert (await create("date", {"date_format": "EEEE, d. MMMM yyyy"})).status_code == 201
+    patterns = {"de": "EEEE, d. MMMM yyyy", "en": "EEEE, d MMMM yyyy"}
+    created = await create("date", {"date_format": patterns})
+    assert created.status_code == 201, created.text
+    assert created.json()["settings"]["date_format"] == patterns
+
+
+@pytest.mark.asyncio
 async def test_moving_a_term_reindexes_types_using_the_vocabulary(
     async_client, auth_headers, reindex_requests
 ) -> None:

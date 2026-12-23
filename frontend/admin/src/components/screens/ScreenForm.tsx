@@ -23,6 +23,7 @@ import { ConfirmModal } from '../ui/ConfirmModal'
 import { RecordUsageLine } from '../RecordUsageLine'
 import { resolveActiveVariant } from '../../lib/formVariants'
 import { formatDateValue, isValidDateInput, normalizeDateInput, parseDateText } from '../../lib/dateInput'
+import { fieldDatePattern } from '../../lib/dateFormat'
 import { useRecordDelete } from '../../hooks/useRecordDelete'
 import { fieldsForSubtype } from '../../lib/subtypeFields'
 
@@ -46,10 +47,12 @@ function pidHref(value: string): string | undefined {
   return undefined
 }
 
-function DateInput({ id, ariaLabelledBy, value, onChange, onBlur, disabled, style }: {
+function DateInput({ id, ariaLabelledBy, value, onChange, onBlur, disabled, style, field }: {
   id?: string
   ariaLabelledBy?: string
   value: string
+  /** Field whose `settings.date_format` is shown as a preview; typing stays free-form. */
+  field?: { settings?: Record<string, unknown> }
   onChange: (value: string) => void
   onBlur?: () => void
   disabled?: boolean
@@ -62,10 +65,15 @@ function DateInput({ id, ariaLabelledBy, value, onChange, onBlur, disabled, styl
   const normalized = normalizeDateInput(value)
   const isPlainDate = /^\d{4}(-\d{2}(-\d{2})?)?$/.test(normalized) && !normalized.startsWith('0000')
   const pickerValue = /^\d{4}-\d{2}-\d{2}$/.test(normalized) && !normalized.startsWith('0000') ? normalized : ''
+  const shown = formatDateValue(value, i18n.language)
+  const pattern = fieldDatePattern(field, i18n.language)
+  const preview = pattern && value && isValidDateInput(value) ? formatDateValue(value, i18n.language, pattern) : ''
+  const previewId = id ? `${id}-preview` : undefined
   return (
-    <div style={{ display: 'flex', gap: 6 }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
       <input id={id} aria-labelledby={ariaLabelledBy} className="fld" type="text"
-        value={draft ?? formatDateValue(value, i18n.language)}
+        aria-describedby={preview && preview !== shown ? previewId : undefined}
+        value={draft ?? shown}
         onChange={e => { setDraft(e.target.value); onChange(parseDateText(e.target.value)) }}
         onBlur={() => { setDraft(null); onBlur?.() }}
         placeholder={t('dateInput.placeholder')} disabled={disabled} style={{ flex: 1, ...style }} />
@@ -76,6 +84,11 @@ function DateInput({ id, ariaLabelledBy, value, onChange, onBlur, disabled, styl
       <input ref={pickerRef} type="date" value={pickerValue} disabled={disabled}
         onChange={e => onChange(e.target.value)} aria-label={t('dateInput.pickerAriaLabel')}
         style={{ position: 'absolute', opacity: 0, width: 1, height: 1, pointerEvents: 'none' }} />
+      {preview && preview !== shown && (
+        <div id={previewId} style={{ flexBasis: '100%', fontSize: 12, color: 'var(--fg-3)' }}>
+          {t('dateInput.preview', { value: preview })}
+        </div>
+      )}
     </div>
   )
 }
@@ -2676,7 +2689,7 @@ export function ScreenForm({ recordType, recordId, onBack, onSaved, onDirtyChang
           />
         )
       case 'date':
-        return <DateInput id={inputId} value={(val as string) ?? ''} onChange={onChange} disabled={disabled} />
+        return <DateInput id={inputId} value={(val as string) ?? ''} onChange={onChange} disabled={disabled} field={sf} />
       case 'vocab':
         return (
           <VocabInput
@@ -4821,6 +4834,7 @@ export function ScreenForm({ recordType, recordId, onBack, onSaved, onDirtyChang
                                   value={String(v)}
                                   onChange={value => updateRepeat(f.name, i, value)}
                                   disabled={justCreated}
+                                  field={f}
                                 />
                               ) : f.field_type === 'number' ? (
                                 <NumberInput
@@ -4869,6 +4883,7 @@ export function ScreenForm({ recordType, recordId, onBack, onSaved, onDirtyChang
                           }}
                           onBlur={() => handleFieldBlur(f)}
                           disabled={justCreated}
+                          field={f}
                           style={getFeedbackStyle(f.name)} />
                       ) : f.field_type === 'number' ? (
                         <NumberInput

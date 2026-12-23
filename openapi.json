@@ -11,7 +11,7 @@
       "name": "AGPL-3.0-or-later",
       "identifier": "AGPL-3.0-or-later"
     },
-    "version": "1.53.0"
+    "version": "1.54.0"
   },
   "paths": {
     "/v1/admin/config": {
@@ -3809,6 +3809,70 @@
           },
           "422": {
             "description": "File could not be parsed or has an invalid format"
+          }
+        }
+      }
+    },
+    "/v1/schema/{target_type}/export": {
+      "get": {
+        "tags": [
+          "schema"
+        ],
+        "summary": "Export field definitions of a target type as a YAML file for the schema import",
+        "description": "Active fields (soft-deleted ones are left out) in the format ``POST /schema/import`` reads.",
+        "operationId": "schema_export_schema_get_v1_schema__target_type__export",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "target_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Target Type"
+            }
+          },
+          {
+            "name": "subtype",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Generic fields + this subtype",
+              "title": "Subtype"
+            },
+            "description": "Generic fields + this subtype"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Schema file",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "application/x-yaml": {}
+            }
+          },
+          "403": {
+            "description": "Insufficient permissions"
+          },
+          "422": {
+            "description": "Invalid target type or subtype"
           }
         }
       }
@@ -23090,6 +23154,7 @@
         "properties": {
           "file": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           }
@@ -23163,6 +23228,7 @@
         "properties": {
           "file": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           }
@@ -23178,6 +23244,7 @@
           "file": {
             "items": {
               "type": "string",
+              "format": "binary",
               "contentMediaType": "application/octet-stream"
             },
             "type": "array",
@@ -23208,6 +23275,7 @@
             "anyOf": [
               {
                 "type": "string",
+                "format": "binary",
                 "contentMediaType": "application/octet-stream"
               },
               {
@@ -23220,6 +23288,7 @@
             "anyOf": [
               {
                 "type": "string",
+                "format": "binary",
                 "contentMediaType": "application/octet-stream"
               },
               {
@@ -23233,6 +23302,7 @@
               {
                 "items": {
                   "type": "string",
+                  "format": "binary",
                   "contentMediaType": "application/octet-stream"
                 },
                 "type": "array"
@@ -23251,6 +23321,7 @@
         "properties": {
           "file": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           }
@@ -23265,6 +23336,7 @@
         "properties": {
           "file": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           }
@@ -23279,6 +23351,7 @@
         "properties": {
           "file": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           }
@@ -23293,6 +23366,7 @@
         "properties": {
           "file": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           }
@@ -23307,6 +23381,7 @@
         "properties": {
           "file": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           }
@@ -23321,6 +23396,7 @@
         "properties": {
           "file": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           },
@@ -23390,6 +23466,7 @@
         "properties": {
           "file": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           },

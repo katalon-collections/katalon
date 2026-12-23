@@ -517,12 +517,13 @@ def dry_run(
     if "__idno__" in mapped_fields:
         mapped_fields.add("idno")
 
+    # idno comes from the ID card (column or automatic schema), never from a field mapping.
     required_fields = (
         {name for name, fd in field_defs.items() if fd.is_required}
         if field_defs
         else set()
     )
-    missing_required = required_fields - mapped_fields
+    missing_required = required_fields - mapped_fields - {"idno"}
 
     errors: list[dict[str, Any]] = []
     warnings: list[dict[str, Any]] = []

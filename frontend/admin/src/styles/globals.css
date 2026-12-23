@@ -888,3 +888,53 @@ hr.sep { border: 0; border-top: 1px solid var(--border); margin: 14px 0; }
   .attachment-lightbox .btn { min-height: 44px; min-width: 44px; }
   .file-field .btn { min-height: 44px; }
 }
+
+/* Date pattern builder (Schema Editor) */
+.dpb-row { margin-top: 6px; }
+.dpb-input-line { display: flex; gap: 6px; align-items: center; }
+.dpb-lang {
+  min-width: 30px; height: 26px; padding: 0 6px;
+  border: 1px solid var(--border); border-radius: 5px;
+  background: var(--panel-2); color: var(--fg-3);
+  font-size: 11px; font-weight: 500;
+  display: inline-flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.dpb-lang:hover { border-color: var(--border-s); color: var(--fg); }
+.dpb-lang.active {
+  background: var(--accent-50); color: var(--accent-ink);
+  border-color: var(--accent); font-weight: 600;
+}
+.dpb-preview {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  font-size: 11px; color: var(--fg-3); margin-top: 4px; margin-left: 36px;
+}
+.dpb-preview-lbl { color: var(--fg-3); }
+.dpb-preview-item {
+  display: inline-flex; align-items: center;
+  padding: 1px 7px; border-radius: 4px;
+  border: 1px solid var(--border); background: var(--panel-2);
+  color: var(--fg-2); font-size: 11px; line-height: 1.5;
+}
+.dpb-panel {
+  margin-top: 8px; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: var(--r);
+  background: var(--panel-2);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.dpb-section { display: flex; flex-direction: column; gap: 4px; }
+.dpb-section-lbl {
+  font-size: 11px; font-weight: 500; color: var(--fg-3);
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.dpb-target-badge {
+  font-size: 10px; font-weight: 600; padding: 0 5px; line-height: 16px;
+  border-radius: 4px; background: var(--accent-50); color: var(--accent-ink);
+  border: 1px solid var(--accent-100);
+}
+.dpb-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.dpb-chip { cursor: pointer; transition: border-color .12s, background-color .12s, color .12s; }
+.dpb-chip:hover { border-color: var(--accent); color: var(--fg); background: var(--panel); }
+.dpb-chip.on:hover { background: var(--accent-100); color: var(--accent-ink); }
+.dpb-sample { color: var(--fg-4); font-weight: 400; font-size: 11px; }
+.dpb-sep { min-width: 28px; justify-content: center; padding: 0 7px; }

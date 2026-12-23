@@ -49,7 +49,10 @@ uv run locust -f tests/performance/locustfile.py --user-classes PublicPortalUser
 - `PublicPortalUser` (Gewicht 4): Gesundheitscheck, öffentliche Suche,
   Objektlisten, Portal-Konfiguration, Seiten.
 - `AdminUser` (Gewicht 1): Login, Schema lesen, Objekte/Entitäten listen,
-  Vokabulare, Objekt anlegen + lesen, Admin-Suche.
+  Vokabulare, Admin-Suche.
+
+Alle Szenarien lesen nur; nach dem Login genügt ein Konto mit der Rolle
+Betrachter.
 
 ## Lastprofile (Smoke / Normal / Load)
 
@@ -85,8 +88,8 @@ fehlschlagen, ohne ein zweites Tool einzuführen.
 | Variable | Default | Bedeutung |
 |---|---|---|
 | `KATALON_LOCUST_HOST` | `http://localhost:8000` | Basis-URL der Katalon-Instanz |
-| `KATALON_LOCUST_EMAIL` | `admin@example.org` | Admin-E-Mail für Login |
-| `KATALON_LOCUST_PASSWORD` | – | Admin-Passwort |
+| `KATALON_LOCUST_EMAIL` | `admin@example.org` | E-Mail für Login (Rolle Betrachter genügt) |
+| `KATALON_LOCUST_PASSWORD` | – | Passwort zum Konto |
 | `KATALON_LOCUST_PROFILE` | – | `smoke` \| `normal` \| `load`, siehe oben |
 | `KATALON_LOCUST_MAX_FAIL_RATIO` | `0.01` | Fehlerrate, ab der der Lauf als fehlgeschlagen gilt |
 
@@ -101,4 +104,5 @@ uv run locust -f tests/performance/locustfile.py \
 
 Der geplante `load-smoke`-GitHub-Actions-Workflow (`.github/workflows/load-smoke.yml`)
 führt das `smoke`-Profil wöchentlich gegen die Staging-Umgebung aus — nicht bei
-jedem Push, siehe Workflow-Kommentar.
+jedem Push, siehe Workflow-Kommentar. Er braucht die Repository-Secrets
+`STAGING_URL`, `STAGING_LOCUST_EMAIL` und `STAGING_LOCUST_PASSWORD`.

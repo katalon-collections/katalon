@@ -30,7 +30,6 @@ deferred.
 from __future__ import annotations
 
 import os
-import random
 import uuid
 from typing import Any
 
@@ -119,7 +118,7 @@ class PublicPortalUser(HttpUser):
 
 
 class AdminUser(HttpUser):
-    """Authenticated admin/cataloguing traffic."""
+    """Authenticated, read-only admin traffic (a viewer account is enough)."""
 
     host = _default_host()
     wait_time = between(2, 6)
@@ -170,27 +169,6 @@ class AdminUser(HttpUser):
             headers=self._headers(),
             name="/v1/vocabularies",
         )
-
-    @task(1)
-    def create_and_get_object(self) -> None:
-        payload: dict[str, Any] = {
-            "label": f"Locust test {uuid.uuid4()}",
-            "idno": f"LOC-{random.randint(100000, 999999)}",
-        }
-        response = self.client.post(
-            "/v1/objects",
-            json=payload,
-            headers=self._headers(),
-            name="POST /v1/objects",
-        )
-        if response.status_code == 201:
-            object_id = response.json().get("id")
-            if object_id:
-                self.client.get(
-                    f"/v1/objects/{object_id}",
-                    headers=self._headers(),
-                    name="/v1/objects/{id}",
-                )
 
     @task(1)
     def search_admin(self) -> None:

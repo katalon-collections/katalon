@@ -430,7 +430,7 @@ async def test_geonames_fetch_raises_api_status() -> None:
 
 def test_getty_endpoints_use_https() -> None:
     assert tgn_adapter._SPARQL.startswith("https://")
-    assert aat_adapter._SPARQL.startswith("https://")
+    assert aat_adapter._RECONCILE.startswith("https://")
 
 
 @pytest.mark.asyncio
@@ -495,53 +495,54 @@ async def test_tgn_fetch_404_returns_none() -> None:
 # ── AAT ───────────────────────────────────────────────────────────────────────
 
 
-@pytest.mark.asyncio
-async def test_aat_search_parses_bindings() -> None:
-    data = {
-        "results": {
-            "bindings": [
-                {
-                    "concept": {"value": "http://vocab.getty.edu/aat/300111999"},
-                    "label": {"value": "photographs"},
-                }
-            ]
+def _aat_name(content: str, language_id: str, preferred: bool = False) -> dict:
+    name: dict = {
+        "type": "Name",
+        "content": content,
+        "language": [{"id": f"http://vocab.getty.edu/aat/{language_id}"}],
+    }
+    if preferred:
+        name["attributed_by"] = {
+            "assigned": [{"id": "http://vocab.getty.edu/aat/300404670"}],
+            "influenced_by": [{"id": f"http://vocab.getty.edu/aat/{language_id}"}],
         }
+    return name
+
+
+@pytest.mark.asyncio
+async def test_aat_search_returns_preferred_german_term() -> None:
+    data = {
+        "q0": {"result": [{"id": "aat/300046300", "name": "photographs"}]},
+        "identified_by": [
+            _aat_name("photographs", "300388277", preferred=True),
+            _aat_name("Lichtbild", "300388344"),
+            _aat_name("Foto", "300388344", preferred=True),
+        ],
     }
     with patch("katalon.integrations.aat_adapter.httpx.AsyncClient", _http(data)):
         hits = await AATAdapter().search("photograph")
     assert len(hits) == 1
-    assert hits[0].external_id == "300111999"
-    assert hits[0].label == "photographs"
+    assert hits[0].external_id == "300046300"
+    assert hits[0].label == "Foto"
+    assert hits[0].extra["lang"] == "de"
     assert hits[0].source == "aat"
 
 
 @pytest.mark.asyncio
-async def test_aat_search_empty_bindings_returns_empty() -> None:
-    data = {"results": {"bindings": []}}
-    with patch("katalon.integrations.aat_adapter.httpx.AsyncClient", _http(data)):
+async def test_aat_search_empty_result_returns_empty() -> None:
+    with patch("katalon.integrations.aat_adapter.httpx.AsyncClient", _http({"q0": {"result": []}})):
         hits = await AATAdapter().search("xyz")
     assert hits == []
 
 
 @pytest.mark.asyncio
-async def test_aat_fetch_parses_graph_prefers_german() -> None:
-    data = {
-        "@graph": [
-            {
-                "@id": "http://vocab.getty.edu/aat/300111999",
-                "skos:prefLabel": [
-                    {"@value": "Fotografien", "@language": "de"},
-                    {"@value": "photographs", "@language": "en"},
-                ],
-            }
-        ]
-    }
+async def test_aat_fetch_falls_back_to_english() -> None:
+    data = {"identified_by": [_aat_name("photographs", "300388277", preferred=True)]}
     with patch("katalon.integrations.aat_adapter.httpx.AsyncClient", _http(data)):
-        hit = await AATAdapter().fetch("300111999")
+        hit = await AATAdapter().fetch("300046300")
     assert hit is not None
-    assert hit.label == "Fotografien"
-    assert hit.external_id == "300111999"
-    assert hit.source == "aat"
+    assert hit.label == "photographs"
+    assert hit.extra["lang"] == "en"
 
 
 @pytest.mark.asyncio

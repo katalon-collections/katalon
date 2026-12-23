@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom'
 import { api, fetchRecord, type PortalFieldDefinition } from '../api/client'
 import { useI18n } from '../i18n'
 import { renderFieldValue } from '../utils/renderFieldValue'
+import { fieldDatePattern } from '../utils/dateFormat'
 
 const GeoMap = lazy(() => import('./GeoMap'))
 
@@ -145,7 +146,7 @@ export function RelationFieldRow({
           const inheritedRows = hasInherited && details?.metadata
             ? inheritedFields.flatMap(fname => {
                 const fdef = targetSchema[fname]
-                const text = renderFieldValue(details.metadata[fname], locale, fdef?.field_type)
+                const text = renderFieldValue(details.metadata[fname], locale, fdef?.field_type, undefined, fieldDatePattern(fdef, locale))
                 if (!text) return []
                 const flabel = fdef?.label?.[locale] ?? fdef?.label?.de ?? fdef?.label?.en ?? fname
                 return [{ key: fname, label: String(flabel), text }]

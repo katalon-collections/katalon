@@ -278,6 +278,14 @@ def test_dry_run_idno_card_satisfies_required_idno() -> None:
     assert not any("Pflichtfelder nicht gemappt" in w["message"] for w in result["warnings"])
 
 
+def test_dry_run_auto_idno_does_not_report_idno_unmapped() -> None:
+    idno_field = SimpleNamespace(id=object(), name="idno", field_type="text", parent_id=None, is_required=True, is_repeatable=False)
+    label_field = SimpleNamespace(id=object(), name="label", field_type="text", parent_id=None, is_required=True, is_repeatable=False)
+    result = dry_run([{"Titel": "a"}], {"Titel": {"target": "label"}}, {"idno": idno_field, "label": label_field})
+    assert not any("Pflichtfelder nicht gemappt" in w["message"] for w in result["warnings"])
+    assert result["errors"] == []
+
+
 def test_dry_run_idno_card_checks_the_id_column_not_metadata() -> None:
     idno_field = SimpleNamespace(id=object(), name="idno", field_type="text", parent_id=None, is_required=True, is_repeatable=False)
     label_field = SimpleNamespace(id=object(), name="label", field_type="text", parent_id=None, is_required=False, is_repeatable=False)

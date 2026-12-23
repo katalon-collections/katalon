@@ -16,6 +16,7 @@ import { LabelEditor } from '../ui/LabelEditor'
 import { useSupportedLanguages } from '../../hooks/useSupportedLanguages'
 import { ConfirmModal } from '../ui/ConfirmModal'
 import { FILE_FIELD_TARGET_TYPES } from './schemaConstants'
+import { DatePatternField } from '../ui/DatePatternField'
 
 type DestructiveReconfigWarning = { kind: 'translatable' | 'repeatable' | 'fieldType'; count: number; newFieldType?: string }
 const FIELD_TYPES = ['text', 'richtext', 'date', 'number', 'boolean', 'vocab', 'vocab_free', 'relation', 'geo', 'pid', 'url', 'authority', 'file', 'group'] as const
@@ -37,6 +38,7 @@ type SubFieldFormState = {
   /** Kept from the stored field: facets are toggled in the facet settings. */
   is_facet: boolean
   facet_granularity: '' | 'decade' | 'century' | 'year'
+  date_format: Record<string, string>
   sort_order: number
   validation_regex: string
   vocabulary_id: string
@@ -67,6 +69,8 @@ type FieldFormState = {
   pid_provider: string
   /** Date fields: portal facet buckets ('' = no date facet grouping). */
   facet_granularity: '' | 'decade' | 'century' | 'year'
+  /** Date fields: display pattern per language (Unicode tokens); none = ISO. */
+  date_format: Record<string, string>
   show_in_detail: boolean
   show_in_list: boolean
   detail_slot: 'main' | 'sidebar'
@@ -95,7 +99,7 @@ type FieldFormState = {
 }
 
 function emptyForm(targetType: string, sortOrder: number, subtype: string): FieldFormState {
-  return { target_type: targetType, target_subtype: subtype, name: '', label: {}, help_text: {}, field_type: 'text', is_required: false, is_repeatable: false, is_translatable: false, max_count: '', sort_order: sortOrder, validation_regex: '', authority_source: 'gnd', pid_provider: 'dnb_urn', facet_granularity: '', show_in_detail: true, show_in_list: false, detail_slot: 'sidebar', detail_role: 'none', is_public: true, is_facet: false, is_searchable: true, vocabulary_id: '', relation_target_type: 'entity', relation_target_subtype: '', relation_type_vocab: '', fixed_relation_type: '', inherited_fields: [], show_place_map: false, emphasize_first_child: false, default_value: '', is_locked: false, ai_enabled: false, ai_mode: 'text', ai_prompt: '', ai_include_fields: [], ai_send_existing_value: false, ai_translation_enabled: false }
+  return { target_type: targetType, target_subtype: subtype, name: '', label: {}, help_text: {}, field_type: 'text', is_required: false, is_repeatable: false, is_translatable: false, max_count: '', sort_order: sortOrder, validation_regex: '', authority_source: 'gnd', pid_provider: 'dnb_urn', facet_granularity: '', date_format: {}, show_in_detail: true, show_in_list: false, detail_slot: 'sidebar', detail_role: 'none', is_public: true, is_facet: false, is_searchable: true, vocabulary_id: '', relation_target_type: 'entity', relation_target_subtype: '', relation_type_vocab: '', fixed_relation_type: '', inherited_fields: [], show_place_map: false, emphasize_first_child: false, default_value: '', is_locked: false, ai_enabled: false, ai_mode: 'text', ai_prompt: '', ai_include_fields: [], ai_send_existing_value: false, ai_translation_enabled: false }
 }
 
 function fieldToForm(f: FieldDefinition): FieldFormState {
@@ -115,6 +119,7 @@ function fieldToForm(f: FieldDefinition): FieldFormState {
     authority_source: (f.settings?.source as string) ?? 'gnd',
     pid_provider: (f.settings?.pid_provider as string) ?? 'dnb_urn',
     facet_granularity: (f.settings?.facet_granularity as FieldFormState['facet_granularity']) ?? '',
+    date_format: datePatternsFromSettings(f.settings),
     show_in_detail: f.show_in_detail ?? true,
     show_in_list: f.show_in_list ?? false,
     detail_slot: f.detail_slot ?? 'sidebar',
@@ -173,8 +178,22 @@ function toSlug(label: string): string {
     .replace(/^_+|_+$/g, '')
 }
 
+/** Stored `date_format` (pattern per language, or one pattern for all) → editor state. */
+function datePatternsFromSettings(settings: Record<string, unknown> | undefined): Record<string, string> {
+  const value = settings?.date_format
+  if (typeof value === 'string') return value ? { de: value } : {}
+  if (!value || typeof value !== 'object') return {}
+  return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === 'string'))
+}
+
+/** Editor state → `settings` entry; empty patterns are left out, none at all means ISO. */
+function datePatternSetting(patterns: Record<string, string>): { date_format?: Record<string, string> } {
+  const set = Object.entries(patterns).map(([lang, p]) => [lang, p.trim()] as const).filter(([, p]) => p)
+  return set.length ? { date_format: Object.fromEntries(set) } : {}
+}
+
 function emptySubFieldForm(sortOrder: number, authoritySource: string): SubFieldFormState {
-  return { name: '', label: {}, help_text: {}, field_type: 'text', is_required: false, is_public: true, is_facet: false, facet_granularity: '', sort_order: sortOrder, validation_regex: '', vocabulary_id: '', relation_target_type: 'entity', relation_type_vocab: '', authority_source: authoritySource, ai_enabled: false, ai_mode: 'text', ai_prompt: '', ai_include_fields: [], ai_send_existing_value: false }
+  return { name: '', label: {}, help_text: {}, field_type: 'text', is_required: false, is_public: true, is_facet: false, facet_granularity: '', date_format: {}, sort_order: sortOrder, validation_regex: '', vocabulary_id: '', relation_target_type: 'entity', relation_type_vocab: '', authority_source: authoritySource, ai_enabled: false, ai_mode: 'text', ai_prompt: '', ai_include_fields: [], ai_send_existing_value: false }
 }
 
 function FieldDetail({ form, availableFields, fieldId, isNew, saving, error, showSubtype, authoritySources, pidProviders, aiAvailable, onChange, onSave, onDelete, onDuplicate, onClose, onSubFieldChange, onRequestDeleteSubfield, onRequestHardDeleteSubfield, onRestoreSubfield, isAdmin }: FieldDetailProps) {
@@ -213,6 +232,7 @@ function FieldDetail({ form, availableFields, fieldId, isNew, saving, error, sho
       is_public: sf.is_public ?? true,
       is_facet: sf.is_facet ?? false,
       facet_granularity: (sf.settings?.facet_granularity as SubFieldFormState['facet_granularity']) ?? '',
+      date_format: datePatternsFromSettings(sf.settings),
       sort_order: sf.sort_order,
       validation_regex: (sf.settings?.validation_regex as string) ?? '',
       vocabulary_id: (sf.settings?.vocabulary_id as string) ?? '',
@@ -263,6 +283,7 @@ function FieldDetail({ form, availableFields, fieldId, isNew, saving, error, sho
         ...(subFieldForm.validation_regex.trim() ? { validation_regex: subFieldForm.validation_regex.trim() } : {}),
         ...((subFieldForm.field_type === 'vocab' || subFieldForm.field_type === 'vocab_free') && subFieldForm.vocabulary_id ? { vocabulary_id: subFieldForm.vocabulary_id } : {}),
         ...(subFieldForm.field_type === 'date' && subFieldForm.facet_granularity ? { facet_granularity: subFieldForm.facet_granularity } : {}),
+        ...(subFieldForm.field_type === 'date' ? datePatternSetting(subFieldForm.date_format) : {}),
         ...(subFieldForm.field_type === 'relation' ? {
           target_type: subFieldForm.relation_target_type,
           relation_type_vocab: subFieldForm.relation_type_vocab,
@@ -366,6 +387,12 @@ function FieldDetail({ form, availableFields, fieldId, isNew, saving, error, sho
     if (!showSubtype) return
     subtypes.list(form.target_type).then(setAvailableSubtypes).catch(() => {})
   }, [showSubtype, form.target_type])
+
+  const [relationTargetSubtypes, setRelationTargetSubtypes] = useState<RecordSubtype[]>([])
+  useEffect(() => {
+    if (form.field_type !== 'relation') return
+    subtypes.list(form.relation_target_type).then(setRelationTargetSubtypes).catch(() => setRelationTargetSubtypes([]))
+  }, [form.field_type, form.relation_target_type])
 
   const [targetTypeFields, setTargetTypeFields] = useState<FieldDefinition[]>([])
   useEffect(() => {
@@ -560,6 +587,9 @@ function FieldDetail({ form, availableFields, fieldId, isNew, saving, error, sho
             <div style={{ fontSize: 11, color: 'var(--fg-3)', marginTop: 4 }}>{t('fieldDetail.facetGranularityHint')}</div>
           </div>
         )}
+        {form.field_type === 'date' && (
+          <DatePatternField id={`${formId}-date-format`} value={form.date_format} onChange={v => set('date_format', v)} />
+        )}
         {form.field_type === 'pid' && !isVocabularyTerm && (
           <div className="field">
             <label className="lbl" htmlFor={`${formId}-pid-provider`}>{t('fieldDetail.pidProvider')}</label>
@@ -747,7 +777,7 @@ function FieldDetail({ form, availableFields, fieldId, isNew, saving, error, sho
             <div className="fg-2">
               <div className="field">
                 <label className="lbl" htmlFor={`${formId}-rel-target-type`}>{t('fieldDetail.relationTargetType')} <span className="req">*</span></label>
-                <select id={`${formId}-rel-target-type`} className="fld" value={form.relation_target_type} onChange={e => set('relation_target_type', e.target.value)}>
+                <select id={`${formId}-rel-target-type`} className="fld" value={form.relation_target_type} onChange={e => onChange({ ...form, relation_target_type: e.target.value, relation_target_subtype: '' })}>
                   <option value="object">{t('fieldDetail.relationTargetTypeOptions.object')}</option>
                   <option value="entity">{t('fieldDetail.relationTargetTypeOptions.entity')}</option>
                   <option value="place">{t('fieldDetail.relationTargetTypeOptions.place')}</option>
@@ -759,8 +789,16 @@ function FieldDetail({ form, availableFields, fieldId, isNew, saving, error, sho
               </div>
               <div className="field">
                 <label className="lbl" htmlFor={`${formId}-rel-target-subtype`}>{t('fieldDetail.relationTargetSubtype')} <span style={{ color: 'var(--fg-3)', fontSize: 11 }}>{t('fieldDetail.relationTargetSubtypeHint')}</span></label>
-                <input id={`${formId}-rel-target-subtype`} className="fld" value={form.relation_target_subtype} onChange={e => set('relation_target_subtype', e.target.value)}
-                  placeholder={t('fieldDetail.relationTargetSubtypePlaceholder')} />
+                <select id={`${formId}-rel-target-subtype`} className="fld" value={form.relation_target_subtype} onChange={e => set('relation_target_subtype', e.target.value)}>
+                  <option value="">{t('fieldDetail.subtypeAll')}</option>
+                  {relationTargetSubtypes.map(s => (
+                    <option key={s.id} value={s.name}>{getLabel(s, s.name)}</option>
+                  ))}
+                  {/* keep a stored value that no longer matches a defined subtype visible instead of silently dropping it */}
+                  {form.relation_target_subtype && !relationTargetSubtypes.some(s => s.name === form.relation_target_subtype) && (
+                    <option value={form.relation_target_subtype}>{form.relation_target_subtype}</option>
+                  )}
+                </select>
               </div>
             </div>
             <RelationCounterpartHint counterparts={counterparts} targetTypeLabel={t(`fieldDetail.relationTargetTypeOptions.${form.relation_target_type}`)} />
@@ -1047,6 +1085,9 @@ function SubFieldFormPanel({ sf, targetType, allVocabs, availableFields, authori
           </select>
           <div style={{ fontSize: 11, color: 'var(--fg-3)', marginTop: 4 }}>{t('fieldDetail.facetGranularityHint')}</div>
         </div>
+      )}
+      {sf.field_type === 'date' && (
+        <DatePatternField id={`${formId}-date-format`} value={sf.date_format} onChange={v => set('date_format', v)} />
       )}
       {(sf.field_type === 'vocab' || sf.field_type === 'vocab_free') && (
         <div className="field">
@@ -1847,6 +1888,7 @@ export function ScreenSchema({ initialPath, onPathChange }: Props = {}) {
         ...(form.field_type === 'authority' ? { source: form.authority_source } : {}),
         ...(form.field_type === 'pid' && form.target_type !== 'vocabulary_term' ? { pid_provider: form.pid_provider } : {}),
         ...(form.field_type === 'date' && form.facet_granularity ? { facet_granularity: form.facet_granularity } : {}),
+        ...(form.field_type === 'date' ? datePatternSetting(form.date_format) : {}),
         ...((form.field_type === 'vocab' || form.field_type === 'vocab_free') && form.vocabulary_id ? { vocabulary_id: form.vocabulary_id } : {}),
         ...(form.field_type === 'relation' ? {
           target_type: form.relation_target_type,
@@ -2058,6 +2100,15 @@ export function ScreenSchema({ initialPath, onPathChange }: Props = {}) {
     }
   }
 
+  async function handleExport() {
+    try {
+      await schema.exportYaml(activeType, activeSubtype || undefined)
+    } catch (e) {
+      setStatusNotice({ message: t('exportError', { error: (e as Error).message }), type: 'error' })
+      setTimeout(() => setStatusNotice(null), 6000)
+    }
+  }
+
   async function handleDuplicate(f: FieldDefinition) {
     setSaving(true)
     try {
@@ -2123,6 +2174,7 @@ export function ScreenSchema({ initialPath, onPathChange }: Props = {}) {
             )}
           </button>
           <button className="btn gh" onClick={() => setShowImport(true)}>{t('import')}</button>
+          <button className="btn gh" onClick={handleExport} disabled={activeType === 'vocabulary_term' && !activeSubtype}>{t('export')}</button>
           <button className="btn pri" onClick={openNew} disabled={activeType === 'vocabulary_term' && !activeSubtype}><Plus size={13} /> {t('addField')}</button>
           </>}
         </div>

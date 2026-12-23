@@ -539,6 +539,18 @@ export const schema = {
     if (!res.ok) { const err = await res.json().catch(() => ({ detail: res.statusText })); throw new Error(err.detail ?? res.statusText) }
     return res.json()
   },
+  exportYaml: async (targetType: string, subtype?: string): Promise<void> => {
+    const res = await authorizedFetch(`/v1/schema/${encodeURIComponent(targetType)}/export${subtype ? `?subtype=${encodeURIComponent(subtype)}` : ''}`)
+    if (!res.ok) { const err = await res.json().catch(() => ({ detail: res.statusText })); throw new Error(err.detail ?? res.statusText) }
+    const blob = await res.blob()
+    const match = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = match?.[1] ?? `schema-${targetType}.yaml`
+    a.click()
+    URL.revokeObjectURL(url)
+  },
   aiAssist: (targetType: string, targetSubtype: string | null, messages: SchemaAiChatMessage[]) =>
     req<SchemaAiAssistResult>('/v1/schema/ai-assist', {
       method: 'POST',

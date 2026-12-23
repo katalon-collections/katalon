@@ -19,6 +19,7 @@ import { useSubtypeLabel } from '../hooks/useSubtypeLabels'
 import { useSubtypePlaceholder } from '../hooks/useSubtypePlaceholders'
 import { useBackToSearch } from '../hooks/useBackToSearch'
 import { facetItems, markdownToPlainText, recordTitle, renderFieldValue } from '../utils/renderFieldValue'
+import { fieldDatePattern } from '../utils/dateFormat'
 import { facetHref, MetaRow, richText, GroupMetaRow, UsageStats } from '../components/DetailPageLayout'
 import { EditRecordLink } from '../components/EditRecordLink'
 import { SearchResultNavigation } from '../components/SearchResultNavigation'
@@ -342,10 +343,10 @@ export function CollectionDetailPage({ user }: { user: PortalUser | null }) {
                     if (f.field_type === 'group') return <GroupMetaRow key={f.name} field={f} fieldDefs={fieldDefs} value={val} locale={locale} recordType="collection" />
                     const label = f.label?.[locale] ?? f.label?.de ?? f.label?.en ?? f.name
                     if (f.is_facet) {
-                      const items = facetItems(val, locale, f.field_type)
+                      const items = facetItems(val, locale, f.field_type, undefined, fieldDatePattern(f, locale))
                       return <MetaRow key={f.name} label={label} items={items.map(item => ({ text: item.display, href: facetHref('collection', f, item.raw) }))} />
                     }
-                    const rendered = renderFieldValue(val, locale, f.field_type)
+                    const rendered = renderFieldValue(val, locale, f.field_type, undefined, fieldDatePattern(f, locale))
                     if (!rendered) return null
                     return <MetaRow key={f.name} label={label} value={rendered} />
                   })}

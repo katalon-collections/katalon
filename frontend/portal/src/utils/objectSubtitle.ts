@@ -4,6 +4,7 @@
 import type { PortalFieldDefinition } from '../api/client'
 import { typeLabel } from '../i18n'
 import { renderFieldValue } from './renderFieldValue'
+import { fieldDatePattern } from './dateFormat'
 
 /** Subtitle line for a record card outside the search page (homepage grids),
  *  built from the same `subtitle_fields` configuration as the search result
@@ -24,7 +25,7 @@ export function recordSubtitle(
       if (field === 'idno') return record.idno ?? null
       const def = fieldDefs.find(d => d.name === field && !d.parent_id)
       if (!def || def.field_type === 'group') return null
-      return renderFieldValue(record.metadata_?.[field], locale, def.field_type)
+      return renderFieldValue(record.metadata_?.[field], locale, def.field_type, undefined, fieldDatePattern(def, locale))
     })
     .filter((v): v is string => !!v)
     .join(' · ')

@@ -10,20 +10,29 @@ export function daysInMonth(year: number, month: number): number {
   return [31, isLeapYear(year) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]
 }
 
-/** Normalizes a single (unqualified) date: European dd.mm.yyyy → ISO, BCE/CE year padding. */
+/** Day and month as ISO "yyyy-mm-dd" when they form a real date, else null. */
+function isoDay(year: string, month: string, day: string): string | null {
+  const m = Number(month)
+  const d = Number(day)
+  if (m < 1 || m > 12 || d < 1 || d > daysInMonth(Number(year), m)) return null
+  return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
+}
+
+/**
+ * Normalizes a single (unqualified) date to ISO: day-first "26.11.1980", "26/11/1980",
+ * "26-11-1980", year-first "1980/11/26", "1980.11.26", "1980-1-5", month "11.1980",
+ * "11/1980", plus BCE/CE year padding. Two-digit years stay unparsed (ambiguous century).
+ */
 export function normalizeBareDate(value: string): string {
   const trimmed = value.trim()
-  const european = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(trimmed)
-  if (european) {
-    const [, day, month, year] = european
-    const iso = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
-    const parsed = new Date(`${iso}T00:00:00Z`)
-    if (parsed.getUTCFullYear() === Number(year) &&
-      parsed.getUTCMonth() + 1 === Number(month) &&
-      parsed.getUTCDate() === Number(day)) {
-      return iso
-    }
-    return trimmed
+  const dayFirst = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(trimmed)
+  if (dayFirst) return isoDay(dayFirst[3], dayFirst[2], dayFirst[1]) ?? trimmed
+  const yearFirst = /^(\d{4})[./-](\d{1,2})[./-](\d{1,2})$/.exec(trimmed)
+  if (yearFirst) return isoDay(yearFirst[1], yearFirst[2], yearFirst[3]) ?? trimmed
+  const monthYear = /^(\d{1,2})[./-](\d{4})$/.exec(trimmed)
+  if (monthYear) {
+    const month = Number(monthYear[1])
+    return month >= 1 && month <= 12 ? `${monthYear[2]}-${monthYear[1].padStart(2, '0')}` : trimmed
   }
   // BCE years: pad the year to 4 digits, e.g. "-43" → "-0043" (44 v. Chr.);
   // astronomical year 0 has no sign ("-0" / "-0000" → "0000").
@@ -125,33 +134,7 @@ export function isValidDateInput(value: string): boolean {
 
 const pad4 = (value: number | string) => String(value).padStart(4, '0')
 
-function formatQualifiedDate(value: string, isEn: boolean): string {
-  const bceLabel = isEn ? 'BCE' : 'v. Chr.'
-  const formatBce = (date: string) => {
-    const negative = /^-(\d{4})(.*)$/.exec(date)
-    if (negative) return `${Number(negative[1]) + 1}${negative[2]} ${bceLabel}`
-    const yearZero = /^0000(.*)$/.exec(date)
-    if (yearZero) return `1${yearZero[1]} ${bceLabel}`
-    return date
-  }
-  const uncertain = isEn ? 'uncertain' : 'unsicher'
-  if (value.endsWith('~?')) return `ca. ${formatBce(value.slice(0, -2))} (${uncertain})`
-  if (value.endsWith('~')) return `ca. ${formatBce(value.slice(0, -1))}`
-  if (value.endsWith('?')) return `${formatBce(value.slice(0, -1))} (${uncertain})`
-  return formatBce(value)
-}
-
-/** Stored value → display text. Must render like the portal's `formatDateValue`. */
-export function formatDateValue(value: string, locale?: string): string {
-  if (!value) return ''
-  const isEn = locale?.startsWith('en') ?? false
-  const parts = value.split('/')
-  if (parts.length !== 2) return formatQualifiedDate(value, isEn)
-  const [start, end] = parts
-  if (!start) return `${isEn ? 'before' : 'vor'} ${formatQualifiedDate(end, isEn)}`
-  if (!end) return `${isEn ? 'after' : 'nach'} ${formatQualifiedDate(start, isEn)}`
-  return `${formatQualifiedDate(start, isEn)}–${formatQualifiedDate(end, isEn)}`
-}
+export { formatDateValue } from './dateFormat'
 
 /** "43 v. Chr." / "-43" (as people count) → stored ISO year "-0042"; year 1 BCE is "0000". */
 function parseEraDate(text: string): string {
@@ -181,13 +164,21 @@ function parseQualifiedText(text: string): string {
   return `${parseEraDate(s)}${circa && uncertain ? '~?' : circa ? '~' : uncertain ? '?' : ''}`
 }
 
+function isSlashDate(text: string): boolean {
+  if ((text.match(/\//g) ?? []).length === 2) return true
+  const monthYear = /(?:^|\s)(\d{1,2})\/(\d{4})(?:$|[\s~?(])/.exec(text)
+  return monthYear !== null && Number(monthYear[1]) >= 1 && Number(monthYear[1]) <= 12
+}
+
 /**
  * Typed text → stored value. Apply to user input only: a leading minus counts BCE years
  * the way people do ("-43" = 43 BCE), while stored values use ISO years ("-0042").
  */
 export function parseDateText(text: string): string {
   const s = text.trim()
-  const range = /^(.*?)\s*(?:–|\/|(?:^|\s)(?:bis|to)\s)\s*(.*)$/i.exec(s)
+  const range = /^(.*?)\s*(?:[–—]|\s-\s|(?:^|\s)(?:bis|to)\s)\s*(.*)$/i.exec(s)
+    // A single "/" separates a range unless it sits inside a date ("26/11/1980", "11/1980").
+    ?? (isSlashDate(s) ? null : /^(.*?)\s*\/\s*(.*)$/.exec(s))
   if (range) return `${parseQualifiedText(range[1])}/${parseQualifiedText(range[2])}`
   const open = /^(vor|before|nach|after)\s+(.+)$/i.exec(s)
   if (open) {

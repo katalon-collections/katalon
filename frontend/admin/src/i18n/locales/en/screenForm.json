@@ -4,7 +4,8 @@
     "placeholder": "YYYY, YYYY-MM-DD, 43 BCE, ca. 1900",
     "pickerTitleEnabled": "Open date picker",
     "pickerTitleDisabled": "Date is not a single day – edit manually",
-    "pickerAriaLabel": "Pick a date"
+    "pickerAriaLabel": "Pick a date",
+    "preview": "Displayed as: {{value}}"
   },
   "numberInput": {
     "placeholder": "Enter a number…"

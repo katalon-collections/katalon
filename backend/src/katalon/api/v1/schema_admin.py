@@ -9,7 +9,7 @@ from collections import defaultdict
 from typing import Any, cast
 
 import yaml
-from fastapi import APIRouter, HTTPException, Query, UploadFile
+from fastapi import APIRouter, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel
 from sqlalchemy import CursorResult, func, or_, select, update
 from sqlalchemy import inspect as sa_inspect
@@ -128,6 +128,18 @@ async def _validate_field_settings(
                 status_code=422,
                 detail="'facet_granularity' ist nur für Datumsfelder erlaubt: "
                 + ", ".join(DATE_GRANULARITIES),
+            )
+    date_format = data.settings.get("date_format")
+    if date_format is not None:
+        # One pattern for all languages, or one per language code.
+        patterns = date_format.values() if isinstance(date_format, dict) else [date_format]
+        if data.field_type != "date" or not all(
+            isinstance(p, str) and len(p) <= 100 for p in patterns
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail="'date_format' ist nur für Datumsfelder erlaubt: "
+                "ein Muster bis 100 Zeichen, auch je Sprache.",
             )
     for setting_name in ("validation_regex", "pattern"):
         pattern = data.settings.get(setting_name)
@@ -1407,6 +1419,19 @@ async def _ensure_relation_types(db: DBDep, entries: list[Any]) -> None:
     await db.flush()
 
 
+# Display and visibility flags a schema file may carry; missing keys keep the model defaults.
+_IMPORT_OPTIONAL_FLAGS = (
+    "is_translatable",
+    "is_searchable",
+    "show_in_detail",
+    "show_in_list",
+    "detail_slot",
+    "detail_role",
+    "is_public",
+    "is_facet",
+)
+
+
 @router.post(
     "/import",
     response_model=ImportResult,
@@ -1527,13 +1552,23 @@ async def import_schema(
                     db, raw.get("settings", {}), create=True
                 ),
                 parent_id=parent.id if parent is not None else None,
+                **{k: raw[k] for k in _IMPORT_OPTIONAL_FLAGS if k in raw},
             )
+            # Same normalisation as create_field: facets need a public field, sub-fields
+            # never show as list columns.
+            if not field_data.is_public:
+                field_data.is_facet = False
+            if parent is not None:
+                field_data.show_in_list = False
             await _ensure_schema_subtype_exists(db, target_type, field_data.target_subtype)
             await _validate_field_settings(db, field_data)
 
             existing = (
                 child_map.get((parent.id, name)) if parent is not None
                 else existing_map.get((field_data.target_subtype, name))
+            )
+            await _validate_unique_detail_role(
+                db, field_data, exclude_id=existing.id if existing is not None else None
             )
             if existing is not None:
                 if not overwrite:
@@ -1580,6 +1615,62 @@ async def import_schema(
         skipped=skipped,
         errors=errors,
         fields=[_fd_read(f) for f in result_fields],
+    )
+
+
+def _export_field(f: FieldDefinitionRead, vocab_names: dict[str, str]) -> dict[str, Any]:
+    """One field in the import file format, with vocabulary ids replaced by names."""
+    out = f.model_dump(
+        mode="json", exclude={"id", "is_deleted", "target_type", "parent_id", "children"}
+    )
+    if out["target_subtype"] is None:
+        del out["target_subtype"]
+    settings = out["settings"]
+    vocab_id = settings.pop("vocabulary_id", None)
+    if vocab_id:
+        # Unknown ids stay ids; the import accepts both.
+        if str(vocab_id) in vocab_names:
+            settings["vocabulary"] = vocab_names[str(vocab_id)]
+        else:
+            settings["vocabulary_id"] = vocab_id
+    ref = settings.get("relation_type_vocab")
+    if ref and str(ref) in vocab_names:
+        settings["relation_type_vocab"] = vocab_names[str(ref)]
+    if f.field_type == "group":
+        out["children"] = [_export_field(c, vocab_names) for c in f.children]
+    return out
+
+
+@router.get(
+    "/{target_type}/export",
+    dependencies=[require_role("admin")],
+    summary="Export field definitions of a target type as a YAML file for the schema import",
+    responses={
+        200: {"content": {"application/x-yaml": {}}, "description": "Schema file"},
+        403: {"description": "Insufficient permissions"},
+        422: {"description": "Invalid target type or subtype"},
+    },
+)
+async def export_schema(
+    target_type: str,
+    db: DBDep,
+    subtype: str | None = Query(default=None, description="Generic fields + this subtype"),
+) -> Response:
+    """Active fields (soft-deleted ones are left out) in the format ``POST /schema/import`` reads."""
+    fields = await list_fields(target_type, db, subtype=subtype, include_deleted=False)
+    vocab_names = {
+        str(vid): name for vid, name in (await db.execute(select(Vocabulary.id, Vocabulary.name)))
+    }
+    content = yaml.safe_dump(
+        {"target_type": target_type, "fields": [_export_field(f, vocab_names) for f in fields]},
+        allow_unicode=True,
+        sort_keys=False,
+    )
+    suffix = f"-{re.sub(r'[^A-Za-z0-9_-]', '_', subtype)}" if subtype else ""
+    return Response(
+        content=content,
+        media_type="application/x-yaml",
+        headers={"Content-Disposition": f'attachment; filename="schema-{target_type}{suffix}.yaml"'},
     )
 
 
